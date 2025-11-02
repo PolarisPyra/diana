@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { useAuth } from "@/hooks/auth"
 import { useChunithmRatingColor, useChunithmVersion, usePossession } from "@/hooks/chunithm"
 import { Body, Container } from "@/pages/layout/layout"
+import { getChunithmLogo } from "@/utils/version-logos"
 
 const ChunithmPossession = () => {
 	const { user } = useAuth()
@@ -41,7 +42,18 @@ const ChunithmPossession = () => {
 			<Body>
 				<div className="w-full">
 					<div className="bg-card border-border rounded-md border p-4 shadow-sm">
-						<h2 className="text-foreground mb-4 text-xl font-bold">Player Stats</h2>
+						<div className="mb-4 flex items-center justify-between">
+							<h2 className="text-foreground text-xl font-bold">Player Stats</h2>
+							{version && getChunithmLogo.getLogo(version) && (
+								<Badge variant="secondary" className="h-6 rounded-sm p-1">
+									<img
+										src={getChunithmLogo.getLogo(version)!}
+										alt="Version Logo"
+										className="max-h-5 w-auto object-contain"
+									/>
+								</Badge>
+							)}
+						</div>
 						<div className="space-y-3">
 							<div className="border-border flex items-center justify-between border-b pb-3 last:border-b-0 last:pb-0">
 								<span className="text-muted-foreground text-base font-medium">Color</span>
@@ -82,10 +94,6 @@ const ChunithmPossession = () => {
 								<span className="text-foreground text-base font-semibold">
 									{formatDate(possessionData.firstPlayDate)}
 								</span>
-							</div>
-							<div className="border-border flex items-center justify-between border-b pb-3 last:border-b-0 last:pb-0">
-								<span className="text-muted-foreground text-base font-medium">Version</span>
-								<span className="text-foreground text-base font-semibold">{version ?? "Not set"}</span>
 							</div>
 						</div>
 					</div>

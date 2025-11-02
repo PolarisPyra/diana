@@ -13,13 +13,7 @@ const ChunithmPossessionRoutes = new Hono().get("", async c => {
 		const [results] = await db.execute<(DB.ChuniProfileData & RowDataPacket)[]>(
 			`
 				SELECT 
-					cpd.userName,
-					cpd.playerRating,
-					cpd.highestRating,
-					cpd.firstPlayDate,
-					cpd.lastPlayDate,
-					cpd.classEmblemBase,
-					cpd.classEmblemMedal
+					cpd.*
 				FROM chuni_profile_data cpd
 				WHERE cpd.user = ? AND cpd.version = ?
 			`,
