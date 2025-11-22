@@ -14,7 +14,7 @@ export function useUpdateUsername() {
 
 	return useMutation({
 		mutationFn: async ({ username }: UpdateUsernameVariables) => {
-			const response = await api.common.users.username.$post({
+			const response = await api.common.profile.username.$post({
 				json: { username }
 			})
 			if (!response.ok) {
