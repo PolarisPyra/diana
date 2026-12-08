@@ -1,0 +1,2655 @@
+{
+  "name": "cardmaker (SDED + CM flows on chuni/ongeki/mai2, user 8)",
+  "tables": [
+    "chuni_profile_data",
+    "chuni_profile_option",
+    "chuni_item_character",
+    "chuni_item_item",
+    "chuni_item_gacha",
+    "chuni_item_print_state",
+    "chuni_item_print_detail",
+    "ongeki_profile_data",
+    "ongeki_profile_option",
+    "ongeki_user_card",
+    "ongeki_user_character",
+    "ongeki_user_item",
+    "ongeki_user_gacha",
+    "ongeki_user_print_detail",
+    "mai2_profile_detail",
+    "mai2_profile_extend",
+    "mai2_profile_option",
+    "mai2_item_character",
+    "mai2_item_item",
+    "mai2_item_card",
+    "mai2_item_print_detail"
+  ],
+  "ignoreColumns": [
+    "*.id",
+    "chuni_item_gacha.dailyGachaDate",
+    "chuni_item_print_detail.serialId",
+    "ongeki_user_print_detail.serialId",
+    "mai2_item_card.startDate",
+    "mai2_item_card.endDate",
+    "mai2_item_print_detail.serialId"
+  ],
+  "steps": [
+    {
+      "name": "CM 1.30: GetGameSettingApi",
+      "path": "/SDED/130/GetGameSettingApi",
+      "body": {},
+      "ignore": [
+        "rebootStartTime",
+        "rebootEndTime"
+      ]
+    },
+    {
+      "name": "CM 1.30: GetGameConnectApi",
+      "path": "/SDED/130/GetGameConnectApi",
+      "body": {}
+    },
+    {
+      "name": "CM 1.30: UpsertClientSettingApi",
+      "path": "/SDED/130/UpsertClientSettingApi",
+      "body": {
+        "clientSetting": {
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "placeName": "Difftest Arcade",
+          "regionId": 13,
+          "regionName": "Tokyo",
+          "allNetId": 1,
+          "bordId": "ACAE01A0001",
+          "romVersion": "1.30.01",
+          "isDevelop": false
+        }
+      }
+    },
+    {
+      "name": "CM 1.30: GetClientBookkeepingApi",
+      "path": "/SDED/130/GetClientBookkeepingApi",
+      "body": {
+        "placeId": 1
+      }
+    },
+    {
+      "name": "CM 1.30: UpsertClientBookkeepingApi",
+      "path": "/SDED/130/UpsertClientBookkeepingApi",
+      "body": {
+        "clientBookkeeping": {
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "updateDate": "2024-12-31 12:00:00",
+          "creditPlay": 3,
+          "freePlay": 0,
+          "printCount": 2
+        }
+      }
+    },
+    {
+      "name": "CM 1.30: unhandled endpoint -> returnCode 1",
+      "path": "/SDED/130/GetGameRankingApi",
+      "body": {
+        "type": 1
+      }
+    },
+    {
+      "name": "CM 1.35: GetGameSettingApi",
+      "path": "/SDED/135/GetGameSettingApi",
+      "body": {},
+      "ignore": [
+        "rebootStartTime",
+        "rebootEndTime"
+      ]
+    },
+    {
+      "name": "CM 1.35: GetGameConnectApi",
+      "path": "/SDED/135/GetGameConnectApi",
+      "body": {}
+    },
+    {
+      "name": "CM 1.35: UpsertClientSettingApi",
+      "path": "/SDED/135/UpsertClientSettingApi",
+      "body": {
+        "clientSetting": {
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "placeName": "Difftest Arcade",
+          "regionId": 13,
+          "regionName": "Tokyo",
+          "allNetId": 1,
+          "bordId": "ACAE01A0001",
+          "romVersion": "1.35.03",
+          "isDevelop": false
+        }
+      }
+    },
+    {
+      "name": "CM 1.35: GetClientBookkeepingApi",
+      "path": "/SDED/135/GetClientBookkeepingApi",
+      "body": {
+        "placeId": 1
+      }
+    },
+    {
+      "name": "CM 1.35: UpsertClientBookkeepingApi",
+      "path": "/SDED/135/UpsertClientBookkeepingApi",
+      "body": {
+        "clientBookkeeping": {
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "updateDate": "2024-12-31 12:00:00",
+          "creditPlay": 3,
+          "freePlay": 0,
+          "printCount": 2
+        }
+      }
+    },
+    {
+      "name": "CM 1.35: unhandled endpoint -> returnCode 1",
+      "path": "/SDED/135/GetGameRankingApi",
+      "body": {
+        "type": 1
+      }
+    },
+    {
+      "name": "CM 1.20 (below 130 falls back to base): GetGameSettingApi",
+      "path": "/SDED/120/GetGameSettingApi",
+      "body": {},
+      "ignore": [
+        "rebootStartTime",
+        "rebootEndTime"
+      ]
+    },
+    {
+      "name": "CM 1.40 (above 139 falls back to base): GetGameConnectApi",
+      "path": "/SDED/140/GetGameConnectApi",
+      "body": {}
+    },
+    {
+      "name": "CM 1.35: encrypted-looking (32 hex) endpoint -> returnCode 1",
+      "path": "/SDED/135/0123456789abcdef0123456789abcdef",
+      "body": {}
+    },
+    {
+      "name": "CM 1.35: non-zlib body -> stat 0",
+      "path": "/SDED/135/GetGameSettingApi",
+      "body": "this is not zlib",
+      "encoding": "raw"
+    },
+    {
+      "name": "chuni 2.25: CMGetUserPreviewApi (no profile) [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": "8",
+        "segaIdAuthKey": ""
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: UpsertUserAllApi (create profile)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/UpsertUserAllApi",
+      "body": {
+        "userId": "8",
+        "upsertUserAll": {
+          "userData": [
+            {
+              "userName": "ＣＭ８",
+              "level": "12",
+              "reincarnationNum": "0",
+              "exp": "4500",
+              "point": "1200",
+              "totalPoint": "8800",
+              "playCount": "6",
+              "multiPlayCount": "0",
+              "multiWinCount": "0",
+              "requestResCount": "0",
+              "acceptResCount": "0",
+              "successResCount": "0",
+              "playerRating": "1310",
+              "highestRating": "1325",
+              "nameplateId": "1",
+              "frameId": "1",
+              "characterId": "10010",
+              "trophyId": "1",
+              "trophyIdSub1": "0",
+              "trophyIdSub2": "0",
+              "playedTutorialBit": "0",
+              "firstTutorialCancelNum": "0",
+              "masterTutorialCancelNum": "0",
+              "totalMapNum": "1",
+              "totalHiScore": "3000000",
+              "totalBasicHighScore": "1000000",
+              "totalAdvancedHighScore": "1000000",
+              "totalExpertHighScore": "1000000",
+              "totalMasterHighScore": "0",
+              "totalUltimaHighScore": "0",
+              "totalRepertoireCount": "3",
+              "friendCount": "0",
+              "eventWatchedDate": "2024-12-31 12:00:00",
+              "lastGameId": "SDHD",
+              "lastRomVersion": "2.25.00",
+              "lastDataVersion": "2.25.00",
+              "lastPlayDate": "2024-12-31 12:00:00",
+              "lastPlaceId": "1",
+              "lastPlaceName": "Difftest Arcade",
+              "lastRegionId": "13",
+              "lastRegionName": "Tokyo",
+              "lastAllNetId": "1",
+              "lastClientId": "A69E01A8888",
+              "lastCountryCode": "JPN",
+              "firstGameId": "SDHD",
+              "firstRomVersion": "2.25.00",
+              "firstDataVersion": "2.25.00",
+              "firstPlayDate": "2024-12-30 12:00:00",
+              "webLimitDate": "2038-01-01 00:00:00",
+              "compatibleCmVersion": "1.35.03",
+              "isMaimai": "false",
+              "isWebJoin": "false",
+              "mapIconId": "1",
+              "voiceId": "1",
+              "medal": "0",
+              "classEmblemBase": "0",
+              "classEmblemMedal": "0",
+              "battleRankId": "0",
+              "battleRankPoint": "0",
+              "eliteRankPoint": "0",
+              "stockedGridCount": "0",
+              "exMapLoopCount": "0",
+              "overPowerPoint": "0",
+              "overPowerRate": "0",
+              "overPowerLowerRank": "0",
+              "avatarWear": "1",
+              "avatarHead": "2",
+              "avatarFace": "3",
+              "avatarSkin": "4",
+              "avatarItem": "5",
+              "avatarFront": "6",
+              "avatarBack": "7",
+              "skillId": "0",
+              "charaIllustId": "0",
+              "stageId": "1",
+              "ext1": "0",
+              "ext2": "0",
+              "ext3": "0",
+              "ext4": "0",
+              "ext5": "0",
+              "ext6": "0",
+              "ext7": "0",
+              "ext8": "0",
+              "ext9": "0",
+              "ext10": "0",
+              "extStr1": "",
+              "extStr2": "",
+              "extLong1": "0",
+              "extLong2": "0",
+              "accessCode": "01002000300040005008"
+            }
+          ],
+          "userGameOption": [
+            {
+              "speed": "25",
+              "bgInfo": "1",
+              "rating": "1",
+              "privacy": "0",
+              "judgePos": "1",
+              "matching": "0",
+              "guideLine": "1",
+              "headphone": "1",
+              "optionSet": "0",
+              "fieldColor": "0",
+              "guideSound": "0",
+              "successAir": "1",
+              "successTap": "1",
+              "judgeAttack": "1",
+              "playerLevel": "1",
+              "soundEffect": "1",
+              "judgeJustice": "1",
+              "successExTap": "1",
+              "successFlick": "1",
+              "successSkill": "1",
+              "successSlideHold": "1",
+              "successTapTimbre": "1"
+            }
+          ],
+          "userCharacterList": [
+            {
+              "characterId": "10010",
+              "level": "5",
+              "param1": "0",
+              "param2": "0",
+              "isValid": "true",
+              "skillId": "0",
+              "isNewMark": "false",
+              "playCount": "6",
+              "friendshipExp": "100",
+              "assignIllust": "0",
+              "exMaxLv": "0"
+            }
+          ],
+          "userItemList": [
+            {
+              "itemKind": "1",
+              "itemId": "1",
+              "stock": "1",
+              "isValid": "true"
+            },
+            {
+              "itemKind": "3",
+              "itemId": "2",
+              "stock": "1",
+              "isValid": "true"
+            }
+          ]
+        }
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserPreviewApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": "8",
+        "segaIdAuthKey": ""
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: PrinterLoginApi",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/PrinterLoginApi",
+      "body": {
+        "userId": "8",
+        "placeId": "1",
+        "clientId": "A69E01A8888"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserDataApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserDataApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserCharacterApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserCharacterApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "0",
+        "maxCount": "300"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserItemApi kind 1 [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserItemApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "10000000000",
+        "maxCount": "300"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetGameGachaApi",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetGameGachaApi",
+      "body": {},
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetGameGachaCardByIdApi",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetGameGachaCardByIdApi",
+      "body": {
+        "gachaId": "1001"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      },
+      "unordered": [
+        "gameGachaCardList"
+      ]
+    },
+    {
+      "name": "chuni 2.25: GetUserGachaApi (none)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserGachaApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetUserCardPrintErrorApi (none)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserCardPrintErrorApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetUserPrintedCardApi (none)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserPrintedCardApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "0",
+        "maxCount": "100"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: RollGachaApi with selected character (deterministic)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/RollGachaApi",
+      "body": {
+        "gachaId": "1001",
+        "times": "1",
+        "characterId": "10020"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMUpsertUserGachaApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMUpsertUserGachaApi",
+      "body": {
+        "userId": "8",
+        "gachaId": "1001",
+        "placeId": "1",
+        "cmUpsertUserGacha": {
+          "userData": {
+            "userName": "ＣＭ８",
+            "level": "12",
+            "reincarnationNum": "0",
+            "exp": "4500",
+            "point": "900",
+            "totalPoint": "8800",
+            "playCount": "6",
+            "multiPlayCount": "0",
+            "multiWinCount": "0",
+            "requestResCount": "0",
+            "acceptResCount": "0",
+            "successResCount": "0",
+            "playerRating": "1310",
+            "highestRating": "1325",
+            "nameplateId": "1",
+            "frameId": "1",
+            "characterId": "10010",
+            "trophyId": "1",
+            "trophyIdSub1": "0",
+            "trophyIdSub2": "0",
+            "playedTutorialBit": "0",
+            "firstTutorialCancelNum": "0",
+            "masterTutorialCancelNum": "0",
+            "totalMapNum": "1",
+            "totalHiScore": "3000000",
+            "totalBasicHighScore": "1000000",
+            "totalAdvancedHighScore": "1000000",
+            "totalExpertHighScore": "1000000",
+            "totalMasterHighScore": "0",
+            "totalUltimaHighScore": "0",
+            "totalRepertoireCount": "3",
+            "friendCount": "0",
+            "eventWatchedDate": "2024-12-31 12:00:00",
+            "lastGameId": "SDHD",
+            "lastRomVersion": "2.25.00",
+            "lastDataVersion": "2.25.00",
+            "lastPlayDate": "2024-12-31 12:00:00",
+            "lastPlaceId": "1",
+            "lastPlaceName": "Difftest Arcade",
+            "lastRegionId": "13",
+            "lastRegionName": "Tokyo",
+            "lastAllNetId": "1",
+            "lastClientId": "A69E01A8888",
+            "lastCountryCode": "JPN",
+            "firstGameId": "SDHD",
+            "firstRomVersion": "2.25.00",
+            "firstDataVersion": "2.25.00",
+            "firstPlayDate": "2024-12-30 12:00:00",
+            "webLimitDate": "2038-01-01 00:00:00",
+            "compatibleCmVersion": "1.35.03",
+            "isMaimai": "false",
+            "isWebJoin": "false",
+            "mapIconId": "1",
+            "voiceId": "1",
+            "medal": "0",
+            "classEmblemBase": "0",
+            "classEmblemMedal": "0",
+            "battleRankId": "0",
+            "battleRankPoint": "0",
+            "eliteRankPoint": "0",
+            "stockedGridCount": "0",
+            "exMapLoopCount": "0",
+            "overPowerPoint": "0",
+            "overPowerRate": "0",
+            "overPowerLowerRank": "0",
+            "avatarWear": "1",
+            "avatarHead": "2",
+            "avatarFace": "3",
+            "avatarSkin": "4",
+            "avatarItem": "5",
+            "avatarFront": "6",
+            "avatarBack": "7",
+            "skillId": "0",
+            "charaIllustId": "0",
+            "stageId": "1",
+            "ext1": "0",
+            "ext2": "0",
+            "ext3": "0",
+            "ext4": "0",
+            "ext5": "0",
+            "ext6": "0",
+            "ext7": "0",
+            "ext8": "0",
+            "ext9": "0",
+            "ext10": "0",
+            "extStr1": "",
+            "extStr2": "",
+            "extLong1": "0",
+            "extLong2": "0",
+            "rankUpChallengeResults": [],
+            "userEmoney": [
+              {
+                "type": "0",
+                "emoneyCredit": "100",
+                "emoneyBrand": "1",
+                "ext1": "0",
+                "ext2": "0",
+                "ext3": "0"
+              }
+            ]
+          },
+          "userGacha": {
+            "gachaId": "1001",
+            "totalGachaCnt": "2",
+            "ceilingGachaCnt": "2",
+            "dailyGachaCnt": "2",
+            "fiveGachaCnt": "0",
+            "elevenGachaCnt": "0",
+            "dailyGachaDate": "2024-12-31"
+          },
+          "userItemList": [
+            {
+              "itemKind": "5",
+              "itemId": "1001",
+              "stock": "3",
+              "isValid": "true"
+            }
+          ],
+          "gameGachaCardList": [
+            {
+              "gachaId": "1001",
+              "cardId": "101001",
+              "rarity": "4",
+              "weight": "1",
+              "isPickup": "true"
+            },
+            {
+              "gachaId": "1001",
+              "cardId": "101003",
+              "rarity": "2",
+              "weight": "1",
+              "isPickup": "false"
+            }
+          ]
+        }
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      },
+      "ignore": [
+        "orderId",
+        "id"
+      ],
+      "unordered": [
+        "userCardPrintStateList"
+      ]
+    },
+    {
+      "name": "chuni 2.25: GetUserCardPrintErrorApi (after CM upserts)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserCardPrintErrorApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      },
+      "ignore": [
+        "orderId",
+        "id"
+      ],
+      "unordered": [
+        "userCardPrintStateList"
+      ]
+    },
+    {
+      "name": "chuni 2.25: GetUserGachaApi (after gacha)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserGachaApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      },
+      "ignore": [
+        "dailyGachaDate"
+      ]
+    },
+    {
+      "name": "chuni 2.25: CMUpsertUserPrintApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMUpsertUserPrintApi",
+      "body": {
+        "userId": "8",
+        "userPrintDetail": {
+          "orderId": "0",
+          "printNumber": "1",
+          "serialId": "",
+          "cardId": "101001",
+          "printDate": "2024-12-31",
+          "placeId": "1",
+          "clientId": "A69E01A8888",
+          "printerSerialId": "ACAE01A0001",
+          "printOption1": "true",
+          "printOption2": "true",
+          "printOption3": "false",
+          "printOption4": "false",
+          "printOption5": "false",
+          "printOption6": "false",
+          "printOption7": "false",
+          "printOption8": "false",
+          "printOption9": "false",
+          "printOption10": "false"
+        }
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      },
+      "ignore": [
+        "serialId"
+      ]
+    },
+    {
+      "name": "chuni 2.25: CMUpsertUserPrintlogApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMUpsertUserPrintlogApi",
+      "body": {
+        "userId": "8",
+        "userPrintlog": {
+          "orderId": "0",
+          "printDate": "2024-12-31",
+          "placeId": "1",
+          "clientId": "A69E01A8888",
+          "printerSerialId": "ACAE01A0001"
+        }
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMUpsertUserPrintSubtractApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMUpsertUserPrintSubtractApi",
+      "body": {
+        "userId": "8",
+        "placeId": "1",
+        "userCardPrintState": {
+          "orderId": "900001",
+          "hasCompleted": "true",
+          "cardId": "101001",
+          "gachaId": "1001"
+        },
+        "userItemList": [
+          {
+            "itemKind": "5",
+            "itemId": "1001",
+            "stock": "1",
+            "isValid": "true"
+          }
+        ]
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMUpsertUserPrintCancelApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMUpsertUserPrintCancelApi",
+      "body": {
+        "userId": "8",
+        "orderIdList": [
+          "900002"
+        ]
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetUserPrintedCardApi (after CM upserts)",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserPrintedCardApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "0",
+        "maxCount": "1"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: GetUserPrintedCardApi page 2",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/GetUserPrintedCardApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "1",
+        "maxCount": "1"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserDataApi [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserDataApi",
+      "body": {
+        "userId": "8"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: CMGetUserItemApi kind 5 [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/CMGetUserItemApi",
+      "body": {
+        "userId": "8",
+        "nextIndex": "50000000000",
+        "maxCount": "300"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.25: PrinterLogoutApi",
+      "path": "/SDHD/225/A69E01A8888/ChuniServlet/PrinterLogoutApi",
+      "body": {
+        "userId": "8",
+        "placeId": "1",
+        "clientId": "A69E01A8888"
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni 2.00 [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/200/A69E01A8888/ChuniServlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": "8",
+        "segaIdAuthKey": ""
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "chuni: CM titleUri without keychip -> 404 [Python: unreachable via strict_underscore -> c_m_*, returnCode 1]",
+      "path": "/SDHD/225/ChuniServlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": "8",
+        "segaIdAuthKey": ""
+      },
+      "headers": {
+        "Content-Encoding": "deflate"
+      }
+    },
+    {
+      "name": "ongeki 1.45: UpsertUserAllApi (create profile)",
+      "path": "/SDDT/145/UpsertUserAllApi",
+      "body": {
+        "userId": 8,
+        "upsertUserAll": {
+          "userData": [
+            {
+              "accessCode": "01002000300040005008",
+              "userName": "ＣＭ８",
+              "level": 12,
+              "reincarnationNum": 0,
+              "exp": 3450,
+              "point": 4500,
+              "totalPoint": 9800,
+              "playCount": 3,
+              "jewelCount": 120,
+              "totalJewelCount": 240,
+              "medalCount": 5,
+              "playerRating": 1123,
+              "highestRating": 1123,
+              "battlePoint": 2400,
+              "nameplateId": 100100,
+              "trophyId": 1000,
+              "cardId": 100001,
+              "characterId": 1000,
+              "characterVoiceNo": 0,
+              "tabSetting": 0,
+              "tabSortSetting": 0,
+              "cardCategorySetting": 0,
+              "cardSortSetting": 0,
+              "playedTutorialBit": 3,
+              "firstTutorialCancelNum": 0,
+              "sumTechHighScore": 2945000,
+              "sumTechBasicHighScore": 980000,
+              "sumTechAdvancedHighScore": 1965000,
+              "sumTechExpertHighScore": 0,
+              "sumTechMasterHighScore": 0,
+              "sumTechLunaticHighScore": 0,
+              "sumBattleHighScore": 1250000,
+              "sumBattleBasicHighScore": 420000,
+              "sumBattleAdvancedHighScore": 830000,
+              "sumBattleExpertHighScore": 0,
+              "sumBattleMasterHighScore": 0,
+              "sumBattleLunaticHighScore": 0,
+              "eventWatchedDate": "2024-03-01 10:00:00.0",
+              "cmEventWatchedDate": "0000-00-00 00:00:00.0",
+              "firstGameId": "SDDT",
+              "firstRomVersion": "1.45.00",
+              "firstDataVersion": "1.45.00",
+              "firstPlayDate": "2024-03-01 10:00:00",
+              "lastGameId": "SDDT",
+              "lastRomVersion": "1.45.00",
+              "lastDataVersion": "1.45.00",
+              "compatibleCmVersion": "1.35.03",
+              "lastPlayDate": "2024-03-01 10:15:00",
+              "lastPlaceId": 1,
+              "lastPlaceName": "Difftest Arcade",
+              "lastRegionId": 13,
+              "lastRegionName": "Tokyo",
+              "lastAllNetId": 1,
+              "lastClientId": "A69E01A8888",
+              "lastUsedDeckId": 1,
+              "lastPlayMusicLevel": 1,
+              "banStatus": 0,
+              "rivalScoreCategorySetting": 0,
+              "overDamageBattlePoint": 0,
+              "bestBattlePoint": 2400,
+              "lastEmoneyBrand": 0,
+              "lastEmoneyCredit": 0,
+              "isDialogWatchedSuggestMemory": false
+            }
+          ],
+          "userOption": [
+            {
+              "optionSet": 0,
+              "speed": 10,
+              "mirror": 0,
+              "judgeTiming": 0,
+              "judgeAdjustment": 10,
+              "abort": 0,
+              "tapSound": 0,
+              "volGuide": 0,
+              "volAll": 7,
+              "volTap": 7,
+              "volCrTap": 7,
+              "volHold": 7,
+              "volSide": 7,
+              "volFlick": 7,
+              "volBell": 7,
+              "volEnemy": 7,
+              "volSkill": 7,
+              "volDamage": 7,
+              "colorField": 0,
+              "colorLaneBright": 0,
+              "colorLane": 0,
+              "colorSide": 0,
+              "effectDamage": 0,
+              "effectPos": 0,
+              "judgeDisp": 0,
+              "judgePos": 0,
+              "judgeBreak": 0,
+              "judgeHit": 0,
+              "platinumBreakDisp": 0,
+              "judgeCriticalBreak": 0,
+              "matching": 0,
+              "dispPlayerLv": 1,
+              "dispRating": 1,
+              "dispBP": 1,
+              "headphone": 0,
+              "stealthField": 0,
+              "colorWallBright": 0,
+              "effectAttack": 1
+            }
+          ],
+          "userPlaylogList": [
+            {
+              "sortNumber": 1,
+              "placeId": 1,
+              "placeName": "Difftest Arcade",
+              "playDate": "2024-03-01 10:05:00",
+              "userPlayDate": "2024-03-01 10:05:00",
+              "musicId": 228,
+              "level": 0,
+              "playKind": 0,
+              "eventId": 0,
+              "eventName": "",
+              "eventPoint": 0,
+              "playedUserId1": 0,
+              "playedUserId2": 0,
+              "playedUserId3": 0,
+              "playedUserName1": "",
+              "playedUserName2": "",
+              "playedUserName3": "",
+              "playedMusicLevel1": 0,
+              "playedMusicLevel2": 0,
+              "playedMusicLevel3": 0,
+              "cardId1": 100001,
+              "cardId2": 100002,
+              "cardId3": 100003,
+              "cardLevel1": 10,
+              "cardLevel2": 5,
+              "cardLevel3": 1,
+              "cardAttack1": 120,
+              "cardAttack2": 95,
+              "cardAttack3": 60,
+              "bossCharaId": 1000,
+              "bossLevel": 5,
+              "bossAttribute": 1,
+              "clearStatus": 1,
+              "techScore": 980000,
+              "techScoreRank": 7,
+              "battleScore": 420000,
+              "battleScoreRank": 4,
+              "maxCombo": 512,
+              "judgeMiss": 2,
+              "judgeHit": 10,
+              "judgeBreak": 120,
+              "judgeCriticalBreak": 380,
+              "rateTap": 9850,
+              "rateHold": 10000,
+              "rateFlick": 9900,
+              "rateSideTap": 9800,
+              "rateSideHold": 10000,
+              "bellCount": 40,
+              "totalBellCount": 42,
+              "damageCount": 1,
+              "overDamage": 0,
+              "isTechNewRecord": true,
+              "isBattleNewRecord": true,
+              "isOverDamageNewRecord": false,
+              "isFullCombo": false,
+              "isFullBell": false,
+              "isAllBreak": false,
+              "playerRating": 1123,
+              "battlePoint": 2400,
+              "platinumScore": 820,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            },
+            {
+              "sortNumber": 2,
+              "placeId": 1,
+              "placeName": "Difftest Arcade",
+              "playDate": "2024-03-01 10:10:00",
+              "userPlayDate": "2024-03-01 10:10:00",
+              "musicId": 504,
+              "level": 1,
+              "playKind": 0,
+              "eventId": 0,
+              "eventName": "",
+              "eventPoint": 0,
+              "playedUserId1": 0,
+              "playedUserId2": 0,
+              "playedUserId3": 0,
+              "playedUserName1": "",
+              "playedUserName2": "",
+              "playedUserName3": "",
+              "playedMusicLevel1": 0,
+              "playedMusicLevel2": 0,
+              "playedMusicLevel3": 0,
+              "cardId1": 100001,
+              "cardId2": 100002,
+              "cardId3": 100003,
+              "cardLevel1": 10,
+              "cardLevel2": 5,
+              "cardLevel3": 1,
+              "cardAttack1": 120,
+              "cardAttack2": 95,
+              "cardAttack3": 60,
+              "bossCharaId": 1000,
+              "bossLevel": 5,
+              "bossAttribute": 1,
+              "clearStatus": 1,
+              "techScore": 1003500,
+              "techScoreRank": 9,
+              "battleScore": 830000,
+              "battleScoreRank": 4,
+              "maxCombo": 512,
+              "judgeMiss": 2,
+              "judgeHit": 10,
+              "judgeBreak": 120,
+              "judgeCriticalBreak": 380,
+              "rateTap": 9850,
+              "rateHold": 10000,
+              "rateFlick": 9900,
+              "rateSideTap": 9800,
+              "rateSideHold": 10000,
+              "bellCount": 40,
+              "totalBellCount": 42,
+              "damageCount": 1,
+              "overDamage": 0,
+              "isTechNewRecord": true,
+              "isBattleNewRecord": true,
+              "isOverDamageNewRecord": false,
+              "isFullCombo": true,
+              "isFullBell": false,
+              "isAllBreak": false,
+              "playerRating": 1123,
+              "battlePoint": 2400,
+              "platinumScore": 820,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            },
+            {
+              "sortNumber": 3,
+              "placeId": 1,
+              "placeName": "Difftest Arcade",
+              "playDate": "2024-03-01 10:14:00",
+              "userPlayDate": "2024-03-01 10:14:00",
+              "musicId": 228,
+              "level": 1,
+              "playKind": 0,
+              "eventId": 0,
+              "eventName": "",
+              "eventPoint": 0,
+              "playedUserId1": 0,
+              "playedUserId2": 0,
+              "playedUserId3": 0,
+              "playedUserName1": "",
+              "playedUserName2": "",
+              "playedUserName3": "",
+              "playedMusicLevel1": 0,
+              "playedMusicLevel2": 0,
+              "playedMusicLevel3": 0,
+              "cardId1": 100001,
+              "cardId2": 100002,
+              "cardId3": 100003,
+              "cardLevel1": 10,
+              "cardLevel2": 5,
+              "cardLevel3": 1,
+              "cardAttack1": 120,
+              "cardAttack2": 95,
+              "cardAttack3": 60,
+              "bossCharaId": 1000,
+              "bossLevel": 5,
+              "bossAttribute": 1,
+              "clearStatus": 1,
+              "techScore": 962000,
+              "techScoreRank": 7,
+              "battleScore": 410000,
+              "battleScoreRank": 4,
+              "maxCombo": 512,
+              "judgeMiss": 2,
+              "judgeHit": 10,
+              "judgeBreak": 120,
+              "judgeCriticalBreak": 380,
+              "rateTap": 9850,
+              "rateHold": 10000,
+              "rateFlick": 9900,
+              "rateSideTap": 9800,
+              "rateSideHold": 10000,
+              "bellCount": 40,
+              "totalBellCount": 42,
+              "damageCount": 1,
+              "overDamage": 0,
+              "isTechNewRecord": true,
+              "isBattleNewRecord": false,
+              "isOverDamageNewRecord": false,
+              "isFullCombo": false,
+              "isFullBell": false,
+              "isAllBreak": false,
+              "playerRating": 1123,
+              "battlePoint": 2400,
+              "platinumScore": 820,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userActivityList": [
+            {
+              "kind": 1,
+              "id": 228,
+              "sortNumber": 1709287500,
+              "param1": 0,
+              "param2": 980000,
+              "param3": 0,
+              "param4": 0
+            },
+            {
+              "kind": 1,
+              "id": 504,
+              "sortNumber": 1709287800,
+              "param1": 1,
+              "param2": 1003500,
+              "param3": 0,
+              "param4": 0
+            },
+            {
+              "kind": 2,
+              "id": 1000,
+              "sortNumber": 1709287900,
+              "param1": 3,
+              "param2": 0,
+              "param3": 0,
+              "param4": 0
+            }
+          ],
+          "userRecentRatingList": [
+            {
+              "musicId": 228,
+              "difficultId": 0,
+              "romVersionCode": 1450000,
+              "score": 980000
+            },
+            {
+              "musicId": 504,
+              "difficultId": 1,
+              "romVersionCode": 1450000,
+              "score": 1003500
+            }
+          ],
+          "userBpBaseList": [
+            {
+              "musicId": 228,
+              "difficultId": 0,
+              "romVersionCode": 1300000,
+              "score": 420000
+            }
+          ],
+          "userMusicDetailList": [
+            {
+              "musicId": 228,
+              "level": 0,
+              "playCount": 1,
+              "techScoreMax": 980000,
+              "techScoreRank": 7,
+              "battleScoreMax": 420000,
+              "battleScoreRank": 4,
+              "maxComboCount": 512,
+              "maxOverKill": 125.5,
+              "maxTeamOverKill": 130.25,
+              "isFullBell": false,
+              "isFullCombo": false,
+              "isAllBreake": false,
+              "isLock": false,
+              "clearStatus": 1,
+              "isStoryWatched": false,
+              "platinumScoreMax": 820,
+              "platinumScoreStar": 1
+            },
+            {
+              "musicId": 228,
+              "level": 1,
+              "playCount": 1,
+              "techScoreMax": 962000,
+              "techScoreRank": 7,
+              "battleScoreMax": 410000,
+              "battleScoreRank": 4,
+              "maxComboCount": 512,
+              "maxOverKill": 125.5,
+              "maxTeamOverKill": 130.25,
+              "isFullBell": false,
+              "isFullCombo": false,
+              "isAllBreake": false,
+              "isLock": false,
+              "clearStatus": 1,
+              "isStoryWatched": false,
+              "platinumScoreMax": 820,
+              "platinumScoreStar": 1
+            },
+            {
+              "musicId": 504,
+              "level": 1,
+              "playCount": 1,
+              "techScoreMax": 1003500,
+              "techScoreRank": 9,
+              "battleScoreMax": 830000,
+              "battleScoreRank": 4,
+              "maxComboCount": 512,
+              "maxOverKill": 125.5,
+              "maxTeamOverKill": 130.25,
+              "isFullBell": false,
+              "isFullCombo": true,
+              "isAllBreake": false,
+              "isLock": false,
+              "clearStatus": 1,
+              "isStoryWatched": false,
+              "platinumScoreMax": 820,
+              "platinumScoreStar": 1
+            },
+            {
+              "musicId": 610,
+              "level": 2,
+              "playCount": 1,
+              "techScoreMax": 1001000,
+              "techScoreRank": 9,
+              "battleScoreMax": 480000,
+              "battleScoreRank": 4,
+              "maxComboCount": 512,
+              "maxOverKill": 125.5,
+              "maxTeamOverKill": 130.25,
+              "isFullBell": false,
+              "isFullCombo": false,
+              "isAllBreake": false,
+              "isLock": false,
+              "clearStatus": 1,
+              "isStoryWatched": false,
+              "platinumScoreMax": 820,
+              "platinumScoreStar": 1
+            },
+            {
+              "musicId": 723,
+              "level": 3,
+              "playCount": 1,
+              "techScoreMax": 995000,
+              "techScoreRank": 7,
+              "battleScoreMax": 450000,
+              "battleScoreRank": 4,
+              "maxComboCount": 512,
+              "maxOverKill": 125.5,
+              "maxTeamOverKill": 130.25,
+              "isFullBell": false,
+              "isFullCombo": false,
+              "isAllBreake": false,
+              "isLock": false,
+              "clearStatus": 1,
+              "isStoryWatched": false,
+              "platinumScoreMax": 820,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userCharacterList": [
+            {
+              "characterId": 1000,
+              "costumeId": 1000,
+              "attachmentId": 0,
+              "playCount": 3,
+              "intimateLevel": 2,
+              "intimateCount": 15,
+              "intimateCountRewarded": 10,
+              "intimateCountDate": "2024-03-01",
+              "isNew": false
+            },
+            {
+              "characterId": 1001,
+              "costumeId": 1001,
+              "attachmentId": 0,
+              "playCount": 0,
+              "intimateLevel": 0,
+              "intimateCount": 0,
+              "intimateCountRewarded": 0,
+              "intimateCountDate": "0000-00-00",
+              "isNew": true
+            },
+            {
+              "characterId": 1002,
+              "costumeId": 1002,
+              "attachmentId": 0,
+              "playCount": 0,
+              "intimateLevel": 0,
+              "intimateCount": 0,
+              "intimateCountRewarded": 0,
+              "intimateCountDate": "0000-00-00",
+              "isNew": true
+            }
+          ],
+          "userCardList": [
+            {
+              "cardId": 100001,
+              "digitalStock": 1,
+              "analogStock": 0,
+              "level": 10,
+              "maxLevel": 50,
+              "exp": 1200,
+              "printCount": 0,
+              "useCount": 3,
+              "isNew": false,
+              "kaikaDate": "0000-00-00 00:00:00.0",
+              "choKaikaDate": "0000-00-00 00:00:00.0",
+              "skillId": 100001,
+              "isAcquired": true,
+              "created": "2024-03-01 10:00:00"
+            },
+            {
+              "cardId": 100002,
+              "digitalStock": 1,
+              "analogStock": 0,
+              "level": 5,
+              "maxLevel": 50,
+              "exp": 300,
+              "printCount": 0,
+              "useCount": 3,
+              "isNew": false,
+              "kaikaDate": "0000-00-00 00:00:00.0",
+              "choKaikaDate": "0000-00-00 00:00:00.0",
+              "skillId": 100002,
+              "isAcquired": true,
+              "created": "2024-03-01 10:00:00"
+            },
+            {
+              "cardId": 100003,
+              "digitalStock": 1,
+              "analogStock": 0,
+              "level": 1,
+              "maxLevel": 50,
+              "exp": 0,
+              "printCount": 0,
+              "useCount": 3,
+              "isNew": true,
+              "kaikaDate": "0000-00-00 00:00:00.0",
+              "choKaikaDate": "0000-00-00 00:00:00.0",
+              "skillId": 100003,
+              "isAcquired": true,
+              "created": "2024-03-01 10:00:00"
+            }
+          ],
+          "userDeckList": [
+            {
+              "deckId": 1,
+              "cardId1": 100001,
+              "cardId2": 100002,
+              "cardId3": 100003
+            },
+            {
+              "deckId": 2,
+              "cardId1": 0,
+              "cardId2": 0,
+              "cardId3": 0
+            }
+          ],
+          "userTrainingRoomList": [
+            {
+              "roomId": 1,
+              "authKey": 123456,
+              "cardId": 100001,
+              "valueDate": "2024-03-01 10:00:00"
+            }
+          ],
+          "userStoryList": [
+            {
+              "storyId": 1,
+              "jewelCount": 60,
+              "lastChapterId": 1001,
+              "lastPlayMusicId": 228,
+              "lastPlayMusicCategory": 0,
+              "lastPlayMusicLevel": 0
+            }
+          ],
+          "userChapterList": [
+            {
+              "chapterId": 1001,
+              "jewelCount": 60,
+              "isStoryWatched": true,
+              "isClear": false,
+              "lastPlayMusicId": 228,
+              "lastPlayMusicCategory": 0,
+              "lastPlayMusicLevel": 0,
+              "skipTiming1": 0,
+              "skipTiming2": 0
+            },
+            {
+              "chapterId": 1002,
+              "jewelCount": 0,
+              "isStoryWatched": false,
+              "isClear": false,
+              "lastPlayMusicId": 0,
+              "lastPlayMusicCategory": 0,
+              "lastPlayMusicLevel": 0,
+              "skipTiming1": 0,
+              "skipTiming2": 0
+            }
+          ],
+          "userItemList": [
+            {
+              "itemKind": 2,
+              "itemId": 100100,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 2,
+              "itemId": 100101,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 2,
+              "itemId": 100102,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 3,
+              "itemId": 1000,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 17,
+              "itemId": 1,
+              "stock": 3,
+              "isValid": true
+            },
+            {
+              "itemKind": 6,
+              "itemId": 1,
+              "stock": 4500,
+              "isValid": true
+            }
+          ],
+          "userMusicItemList": [
+            {
+              "musicId": 228,
+              "status": 1
+            },
+            {
+              "musicId": 610,
+              "status": 1
+            }
+          ],
+          "userLoginBonusList": [
+            {
+              "bonusId": 1,
+              "bonusCount": 1,
+              "lastUpdateDate": "2024-03-01 10:00:00"
+            }
+          ],
+          "userEventPointList": [
+            {
+              "eventId": 4001,
+              "point": 340,
+              "isRankingRewarded": false
+            }
+          ],
+          "userMissionPointList": [
+            {
+              "eventId": 4005,
+              "point": 20
+            }
+          ],
+          "userRatinglogList": [
+            {
+              "dataVersion": "1.45.00",
+              "highestRating": 1123
+            }
+          ],
+          "userBossList": [
+            {
+              "musicId": 228,
+              "damage": 1500,
+              "isClear": false,
+              "eventId": 4002
+            }
+          ],
+          "userTechCountList": [
+            {
+              "levelId": 10,
+              "allBreakCount": 1,
+              "allBreakPlusCount": 0
+            },
+            {
+              "levelId": 11,
+              "allBreakCount": 0,
+              "allBreakPlusCount": 0
+            }
+          ],
+          "userScenerioList": [
+            {
+              "scenarioId": 1,
+              "playCount": 1
+            }
+          ],
+          "userTradeItemList": [
+            {
+              "chapterId": 1001,
+              "tradeItemId": 1,
+              "tradeCount": 1
+            }
+          ],
+          "userEventMusicList": [
+            {
+              "eventId": 4003,
+              "type": 1,
+              "musicId": 723,
+              "level": 3,
+              "techScoreMax": 995000,
+              "platinumScoreMax": 800,
+              "techRecordDate": "2024-03-01 10:14:00",
+              "isTechNewRecord": true
+            }
+          ],
+          "userTechEventList": [
+            {
+              "eventId": 4003,
+              "totalTechScore": 994000,
+              "totalPlatinumScore": 780,
+              "techRecordDate": "2024-03-01 10:14:00",
+              "isRankingRewarded": false,
+              "isTotalTechNewRecord": true
+            }
+          ],
+          "userKopList": [
+            {
+              "authKey": 1,
+              "kopId": 1,
+              "areaId": 1,
+              "totalTechScore": 1983500,
+              "totalPlatinumScore": 1600,
+              "techRecordDate": "2024-03-01 10:14:00",
+              "isTotalTechNewRecord": true
+            }
+          ],
+          "userRatingBaseBestList": [
+            {
+              "musicId": 504,
+              "difficultId": 1,
+              "romVersionCode": 1450000,
+              "score": 1003500,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            },
+            {
+              "musicId": 228,
+              "difficultId": 0,
+              "romVersionCode": 1450000,
+              "score": 980000,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userRatingBaseBestNewList": [
+            {
+              "musicId": 723,
+              "difficultId": 3,
+              "romVersionCode": 1450000,
+              "score": 995000,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userRatingBaseHotList": [
+            {
+              "musicId": 504,
+              "difficultId": 1,
+              "romVersionCode": 1450000,
+              "score": 1003500,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userRatingBaseNextList": [
+            {
+              "musicId": 228,
+              "difficultId": 1,
+              "romVersionCode": 1450000,
+              "score": 962000,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userRatingBaseNextNewList": [
+            {
+              "musicId": 610,
+              "difficultId": 2,
+              "romVersionCode": 1450000,
+              "score": 1001000,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "userRatingBaseHotNextList": [
+            {
+              "musicId": 228,
+              "difficultId": 0,
+              "romVersionCode": 1450000,
+              "score": 980000,
+              "platinumScoreMax": 1536,
+              "platinumScoreStar": 1
+            }
+          ],
+          "isNewMusicDetailList": "11111",
+          "isNewCharacterList": "111",
+          "isNewCardList": "111",
+          "isNewDeckList": "11",
+          "isNewTrainingRoomList": "1",
+          "isNewStoryList": "1",
+          "isNewChapterList": "11",
+          "isNewItemList": "111111",
+          "isNewMusicItemList": "11",
+          "isNewLoginBonusList": "1",
+          "isNewEventPointList": "1",
+          "isNewMissionPointList": "1",
+          "isNewRatinglogList": "1",
+          "isNewBossList": "1",
+          "isNewTechCountList": "11",
+          "isNewScenerioList": "1",
+          "isNewTradeItemList": "1",
+          "isNewEventMusicList": "1",
+          "isNewTechEventList": "1",
+          "isNewKopList": "1",
+          "userMemoryChapterList": [
+            {
+              "chapterId": 70001,
+              "gaugeId": 1,
+              "gaugeNum": 2,
+              "jewelCount": 30,
+              "isStoryWatched": true,
+              "isBossWatched": false,
+              "isDialogWatched": true,
+              "isEndingWatched": false,
+              "isClear": false,
+              "lastPlayMusicId": 723,
+              "lastPlayMusicLevel": 3,
+              "lastPlayMusicCategory": 0
+            },
+            {
+              "chapterId": 70002,
+              "gaugeId": 0,
+              "gaugeNum": 0,
+              "jewelCount": 0,
+              "isStoryWatched": false,
+              "isBossWatched": false,
+              "isDialogWatched": false,
+              "isEndingWatched": false,
+              "isClear": false,
+              "lastPlayMusicId": 0,
+              "lastPlayMusicLevel": 0,
+              "lastPlayMusicCategory": 0
+            }
+          ],
+          "isNewMemoryChapterList": "11",
+          "userEventMap": {
+            "eventId": 4002,
+            "mapId": 1,
+            "mapData": "0,1,0,0,0,0,0,0",
+            "totalPoint": 120,
+            "totalUsePoint": 40
+          }
+        }
+      }
+    },
+    {
+      "name": "ongeki 1.45: PrinterLoginApi",
+      "path": "/SDDT/145/PrinterLoginApi",
+      "body": {
+        "userId": 8,
+        "placeId": 1,
+        "clientId": "A69E01A8888"
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMGetUserDataApi",
+      "path": "/SDDT/145/CMGetUserDataApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMGetUserCardApi",
+      "path": "/SDDT/145/CMGetUserCardApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMGetUserCharacterApi",
+      "path": "/SDDT/145/CMGetUserCharacterApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMGetUserItemApi",
+      "path": "/SDDT/145/CMGetUserItemApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 20000000000,
+        "maxCount": 100
+      }
+    },
+    {
+      "name": "ongeki 1.45: GetGameGachaApi",
+      "path": "/SDDT/145/GetGameGachaApi",
+      "body": {}
+    },
+    {
+      "name": "ongeki 1.45: GetGameGachaCardByIdApi",
+      "path": "/SDDT/145/GetGameGachaCardByIdApi",
+      "body": {
+        "gachaId": 1149
+      }
+    },
+    {
+      "name": "ongeki 1.45: GetUserGachaApi (none)",
+      "path": "/SDDT/145/GetUserGachaApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMUpsertUserGachaApi (11 rolls)",
+      "path": "/SDDT/145/CMUpsertUserGachaApi",
+      "body": {
+        "userId": 8,
+        "gachaId": 1149,
+        "gachaCnt": 11,
+        "selectPoint": 11,
+        "playDate": "2024-03-03 12:00:00",
+        "cmUpsertUserGacha": {
+          "userData": [
+            {
+              "accessCode": "01002000300040005008",
+              "userName": "ＣＭ８",
+              "level": 15,
+              "reincarnationNum": 0,
+              "exp": 5120,
+              "point": 7000,
+              "totalPoint": 14600,
+              "playCount": 5,
+              "jewelCount": 185,
+              "totalJewelCount": 380,
+              "medalCount": 9,
+              "playerRating": 1287,
+              "highestRating": 1287,
+              "battlePoint": 3100,
+              "nameplateId": 100101,
+              "trophyId": 1001,
+              "cardId": 100002,
+              "characterId": 1000,
+              "characterVoiceNo": 0,
+              "tabSetting": 0,
+              "tabSortSetting": 0,
+              "cardCategorySetting": 0,
+              "cardSortSetting": 0,
+              "playedTutorialBit": 7,
+              "firstTutorialCancelNum": 0,
+              "sumTechHighScore": 4955500,
+              "sumTechBasicHighScore": 980000,
+              "sumTechAdvancedHighScore": 1965000,
+              "sumTechExpertHighScore": 1007500,
+              "sumTechMasterHighScore": 1003000,
+              "sumTechLunaticHighScore": 0,
+              "sumBattleHighScore": 2180000,
+              "sumBattleBasicHighScore": 420000,
+              "sumBattleAdvancedHighScore": 830000,
+              "sumBattleExpertHighScore": 480000,
+              "sumBattleMasterHighScore": 450000,
+              "sumBattleLunaticHighScore": 0,
+              "eventWatchedDate": "2024-03-02 11:00:00.0",
+              "cmEventWatchedDate": "2024-03-03 12:00:00.0",
+              "firstGameId": "SDDT",
+              "firstRomVersion": "1.45.00",
+              "firstDataVersion": "1.45.00",
+              "firstPlayDate": "2024-03-01 10:00:00",
+              "lastGameId": "SDDT",
+              "lastRomVersion": "1.45.00",
+              "lastDataVersion": "1.45.00",
+              "compatibleCmVersion": "1.35.03",
+              "lastPlayDate": "2024-03-02 11:20:00",
+              "lastPlaceId": 1,
+              "lastPlaceName": "Difftest Arcade",
+              "lastRegionId": 13,
+              "lastRegionName": "Tokyo",
+              "lastAllNetId": 1,
+              "lastClientId": "A69E01A8888",
+              "lastUsedDeckId": 2,
+              "lastPlayMusicLevel": 3,
+              "banStatus": 0,
+              "rivalScoreCategorySetting": 0,
+              "overDamageBattlePoint": 15,
+              "bestBattlePoint": 3100,
+              "lastEmoneyBrand": 0,
+              "lastEmoneyCredit": 0,
+              "isDialogWatchedSuggestMemory": true
+            }
+          ],
+          "userCharacterList": [
+            {
+              "characterId": 1004,
+              "costumeId": 1004,
+              "attachmentId": 0,
+              "playCount": 0,
+              "intimateLevel": 0,
+              "intimateCount": 0,
+              "intimateCountRewarded": 0,
+              "intimateCountDate": "0000-00-00",
+              "isNew": true
+            }
+          ],
+          "userItemList": [
+            {
+              "itemKind": 11,
+              "itemId": 1,
+              "stock": 0,
+              "isValid": true
+            }
+          ],
+          "userCardList": [
+            {
+              "cardId": 100998,
+              "digitalStock": 1,
+              "analogStock": 0,
+              "level": 1,
+              "maxLevel": 50,
+              "exp": 0,
+              "printCount": 0,
+              "useCount": 0,
+              "isNew": true,
+              "kaikaDate": "0000-00-00 00:00:00.0",
+              "choKaikaDate": "0000-00-00 00:00:00.0",
+              "skillId": 100998,
+              "isAcquired": true,
+              "created": "2024-03-03 12:00:00"
+            },
+            {
+              "cardId": 100002,
+              "digitalStock": 2,
+              "analogStock": 0,
+              "level": 5,
+              "maxLevel": 50,
+              "exp": 300,
+              "printCount": 0,
+              "useCount": 3,
+              "isNew": false,
+              "kaikaDate": "0000-00-00 00:00:00.0",
+              "choKaikaDate": "0000-00-00 00:00:00.0",
+              "skillId": 100002,
+              "isAcquired": true,
+              "created": "2024-03-01 10:00:00"
+            }
+          ],
+          "gameGachaCardList": []
+        }
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMUpsertUserPrintApi",
+      "path": "/SDDT/145/CMUpsertUserPrintApi",
+      "body": {
+        "userId": 8,
+        "userPrintDetail": {
+          "orderId": 0,
+          "printNumber": 0,
+          "serialId": "",
+          "printDate": "2024-03-03",
+          "cardId": 100998,
+          "cardType": 0,
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "printerSerialId": "ACAE01A0001",
+          "isHolograph": false,
+          "isAutographed": false,
+          "printOption1": true,
+          "printOption2": true,
+          "printOption3": true,
+          "printOption4": true,
+          "printOption5": true,
+          "printOption6": true,
+          "printOption7": true,
+          "printOption8": true,
+          "printOption9": true,
+          "printOption10": false
+        }
+      },
+      "ignore": [
+        "serialId"
+      ]
+    },
+    {
+      "name": "ongeki 1.45: GetUserGachaApi (after gacha)",
+      "path": "/SDDT/145/GetUserGachaApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "ongeki 1.45: CMGetUserCardApi (after gacha)",
+      "path": "/SDDT/145/CMGetUserCardApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      }
+    },
+    {
+      "name": "ongeki 1.45: PrinterLogoutApi",
+      "path": "/SDDT/145/PrinterLogoutApi",
+      "body": {
+        "userId": 8,
+        "placeId": 1,
+        "clientId": "A69E01A8888"
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetUserPreviewApi (no profile) -> only lastDataVersion",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": 8,
+        "segaIdAuthKey": ""
+      }
+    },
+    {
+      "name": "mai2 1.45: UserLoginApi",
+      "path": "/SDEZ/145/Maimai2Servlet/UserLoginApi",
+      "body": {
+        "userId": 8,
+        "accessCode": "01002000300040005008",
+        "regionId": 13,
+        "placeId": 1,
+        "clientId": "A69E01A8888",
+        "dateTime": 1796634000,
+        "isContinue": false,
+        "genericFlag": 0
+      }
+    },
+    {
+      "name": "mai2 1.45: UpsertUserAllApi (create profile)",
+      "path": "/SDEZ/145/Maimai2Servlet/UpsertUserAllApi",
+      "body": {
+        "userId": 8,
+        "playlogId": 1001,
+        "isEventMode": false,
+        "isFreePlay": false,
+        "upsertUserAll": {
+          "userData": [
+            {
+              "accessCode": "01002000300040005008",
+              "userName": "ＣＭ８",
+              "isNetMember": 1,
+              "iconId": 350101,
+              "plateId": 350101,
+              "titleId": 350101,
+              "partnerId": 17,
+              "frameId": 350101,
+              "selectMapId": 250001,
+              "totalAwake": 3,
+              "gradeRating": 0,
+              "musicRating": 12245,
+              "playerRating": 12345,
+              "highestRating": 12345,
+              "gradeRank": 0,
+              "classRank": 0,
+              "courseRank": 3,
+              "charaSlot": [
+                101,
+                102,
+                103,
+                104,
+                105
+              ],
+              "charaLockSlot": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "contentBit": 1099511627775,
+              "playCount": 1,
+              "eventWatchedDate": "2026-12-07 10:45:00",
+              "lastGameId": "SDEZ",
+              "lastRomVersion": "1.30.00",
+              "lastDataVersion": "1.30.05",
+              "lastLoginDate": "2026-12-07 10:45:00",
+              "lastPairLoginDate": "1970-01-01 09:00:00",
+              "lastPlayDate": "2026-12-07 10:45:00",
+              "lastTrialPlayDate": "1970-01-01 09:00:00",
+              "lastPlayCredit": 1,
+              "lastPlayMode": 0,
+              "lastPlaceId": 1,
+              "lastPlaceName": "Difftest Arcade",
+              "lastAllNetId": 0,
+              "lastRegionId": 13,
+              "lastRegionName": "Tokyo",
+              "lastClientId": "A69E01A8888",
+              "lastCountryCode": "JPN",
+              "lastSelectEMoney": 0,
+              "lastSelectTicket": 0,
+              "lastSelectCourse": 0,
+              "lastCountCourse": 0,
+              "firstGameId": "SDEZ",
+              "firstRomVersion": "1.30.00",
+              "firstDataVersion": "1.30.05",
+              "firstPlayDate": "2026-12-01 18:30:00",
+              "compatibleCmVersion": "1.30.00",
+              "dailyBonusDate": "2026-12-07 05:00:00",
+              "dailyCourseBonusDate": "1970-01-01 09:00:00",
+              "playVsCount": 0,
+              "playSyncCount": 1,
+              "winCount": 0,
+              "helpCount": 0,
+              "comboCount": 2,
+              "totalDeluxscore": 6500,
+              "totalBasicDeluxscore": 600,
+              "totalAdvancedDeluxscore": 900,
+              "totalExpertDeluxscore": 3500,
+              "totalMasterDeluxscore": 1500,
+              "totalReMasterDeluxscore": 0,
+              "totalSync": 2,
+              "totalBasicSync": 0,
+              "totalAdvancedSync": 1,
+              "totalExpertSync": 1,
+              "totalMasterSync": 0,
+              "totalReMasterSync": 0,
+              "totalAchievement": 3992000,
+              "totalBasicAchievement": 1005000,
+              "totalAdvancedAchievement": 1003000,
+              "totalExpertAchievement": 999000,
+              "totalMasterAchievement": 985000,
+              "totalReMasterAchievement": 0,
+              "playerOldRating": 10845,
+              "playerNewRating": 1500,
+              "dateTime": 1796636700,
+              "banState": 0
+            }
+          ],
+          "userExtend": [
+            {
+              "selectMusicId": 11806,
+              "selectDifficultyId": 3,
+              "categoryIndex": 1,
+              "musicIndex": 2,
+              "extraFlag": 0,
+              "selectScoreType": 1,
+              "extendContentBit": 3,
+              "isPhotoAgree": true,
+              "isGotoCodeRead": false,
+              "selectResultDetails": true,
+              "sortCategorySetting": 0,
+              "sortMusicSetting": 1,
+              "selectedCardList": [],
+              "encountMapNpcList": [
+                {
+                  "npcId": 1,
+                  "musicId": 11806
+                }
+              ]
+            }
+          ],
+          "userOption": [
+            {
+              "selectMusicId": 11806,
+              "optionKind": 2,
+              "noteSpeed": 600,
+              "slideSpeed": 0,
+              "touchSpeed": 600,
+              "tapDesign": 0,
+              "holdDesign": 0,
+              "slideDesign": 0,
+              "starType": 1,
+              "outlineDesign": 0,
+              "noteSize": 0,
+              "slideSize": 0,
+              "touchSize": 0,
+              "starRotate": 1,
+              "dispCenter": 1,
+              "dispChain": 1,
+              "dispRate": 1,
+              "dispBar": 1,
+              "touchEffect": 1,
+              "submonitorAnimation": 1,
+              "submonitorAchive": 0,
+              "submonitorAppeal": 0,
+              "matching": 1,
+              "trackSkip": 0,
+              "brightness": 1,
+              "mirrorMode": 0,
+              "dispJudge": 6,
+              "dispJudgePos": 1,
+              "dispJudgeTouchPos": 1,
+              "adjustTiming": 20,
+              "judgeTiming": 20,
+              "ansVolume": 3,
+              "tapHoldVolume": 2,
+              "criticalSe": 0,
+              "breakSe": 0,
+              "breakVolume": 2,
+              "exSe": 0,
+              "exVolume": 2,
+              "slideSe": 0,
+              "slideVolume": 2,
+              "touchHoldVolume": 2,
+              "damageSeVolume": 1,
+              "headPhoneVolume": 10,
+              "sortTab": 0,
+              "sortMusic": 1
+            }
+          ],
+          "userGhost": [
+            {
+              "name": "ＦＥＳ６",
+              "iconId": 350101,
+              "plateId": 350101,
+              "titleId": 350101,
+              "rate": 12345,
+              "udemaeRate": 0,
+              "courseRank": 3,
+              "classRank": 0,
+              "classValue": 0,
+              "playDatetime": "2026-12-07 10:45:00",
+              "shopId": 1,
+              "regionCode": 13,
+              "typeId": 0,
+              "musicId": 11806,
+              "difficulty": 3,
+              "version": 1030000,
+              "resultBitList": [
+                1,
+                1,
+                0,
+                1
+              ],
+              "resultNum": 4,
+              "achievement": 1001234
+            }
+          ],
+          "userCharacterList": [
+            {
+              "characterId": 101,
+              "level": 5,
+              "awakening": 0,
+              "useCount": 4,
+              "point": 0
+            },
+            {
+              "characterId": 102,
+              "level": 3,
+              "awakening": 0,
+              "useCount": 4,
+              "point": 0
+            },
+            {
+              "characterId": 103,
+              "level": 1,
+              "awakening": 0,
+              "useCount": 4,
+              "point": 0
+            }
+          ],
+          "userMapList": [
+            {
+              "mapId": 250001,
+              "distance": 1200,
+              "isLock": false,
+              "isClear": false,
+              "isComplete": false
+            },
+            {
+              "mapId": 250002,
+              "distance": 0,
+              "isLock": true,
+              "isClear": false,
+              "isComplete": false
+            },
+            {
+              "mapId": 250003,
+              "distance": 300,
+              "isLock": false,
+              "isClear": false,
+              "isComplete": false
+            }
+          ],
+          "userLoginBonusList": [
+            {
+              "bonusId": 1001,
+              "point": 1,
+              "isCurrent": true,
+              "isComplete": false
+            }
+          ],
+          "userRatingList": [
+            {
+              "rating": 12345,
+              "ratingList": [
+                {
+                  "musicId": 11806,
+                  "level": 3,
+                  "romVersion": 1060000,
+                  "achievement": 1001234
+                },
+                {
+                  "musicId": 212,
+                  "level": 3,
+                  "romVersion": 1060000,
+                  "achievement": 985000
+                }
+              ],
+              "newRatingList": [
+                {
+                  "musicId": 11806,
+                  "level": 3,
+                  "romVersion": 1060000,
+                  "achievement": 1001234
+                }
+              ],
+              "nextRatingList": [],
+              "nextNewRatingList": [
+                {
+                  "musicId": 11852,
+                  "level": 2,
+                  "romVersion": 1060000,
+                  "achievement": 970000
+                }
+              ],
+              "udemae": {
+                "rate": 0,
+                "maxRate": 0,
+                "classValue": 0,
+                "maxClassValue": 0,
+                "totalWinNum": 0,
+                "totalLoseNum": 0,
+                "maxWinNum": 0,
+                "maxLoseNum": 0,
+                "winNum": 0,
+                "loseNum": 0,
+                "npcTotalWinNum": 1,
+                "npcTotalLoseNum": 0,
+                "npcMaxWinNum": 1,
+                "npcMaxLoseNum": 0,
+                "npcWinNum": 1,
+                "npcLoseNum": 0
+              }
+            }
+          ],
+          "userItemList": [
+            {
+              "itemKind": 1,
+              "itemId": 350101,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 1,
+              "itemId": 350102,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 1,
+              "itemId": 350103,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 2,
+              "itemId": 350101,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 3,
+              "itemId": 350101,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 4,
+              "itemId": 3000012,
+              "stock": 1,
+              "isValid": true
+            },
+            {
+              "itemKind": 12,
+              "itemId": 1,
+              "stock": 3,
+              "isValid": true
+            }
+          ],
+          "userMusicDetailList": [
+            {
+              "musicId": 11806,
+              "level": 2,
+              "playCount": 1,
+              "achievement": 1003450,
+              "comboStatus": 1,
+              "syncStatus": 0,
+              "deluxscoreMax": 1050,
+              "scoreRank": 12,
+              "extNum1": 0
+            },
+            {
+              "musicId": 11806,
+              "level": 3,
+              "playCount": 1,
+              "achievement": 1001234,
+              "comboStatus": 1,
+              "syncStatus": 0,
+              "deluxscoreMax": 1580,
+              "scoreRank": 12,
+              "extNum1": 0
+            },
+            {
+              "musicId": 11852,
+              "level": 2,
+              "playCount": 1,
+              "achievement": 970000,
+              "comboStatus": 0,
+              "syncStatus": 0,
+              "deluxscoreMax": 900,
+              "scoreRank": 8,
+              "extNum1": 0
+            },
+            {
+              "musicId": 212,
+              "level": 3,
+              "playCount": 1,
+              "achievement": 985000,
+              "comboStatus": 1,
+              "syncStatus": 0,
+              "deluxscoreMax": 1200,
+              "scoreRank": 9,
+              "extNum1": 0
+            }
+          ],
+          "userCourseList": [
+            {
+              "courseId": 2,
+              "isLastClear": false,
+              "totalRestlife": 0,
+              "totalAchievement": 398000,
+              "totalDeluxscore": 4100,
+              "playCount": 1,
+              "clearDate": "1970-01-01 09:00:00",
+              "lastPlayDate": "2026-12-07 10:40:00",
+              "bestAchievement": 398000,
+              "bestAchievementDate": "2026-12-07 10:40:00",
+              "bestDeluxscore": 4100,
+              "bestDeluxscoreDate": "2026-12-07 10:40:00"
+            }
+          ],
+          "userFriendSeasonRankingList": [
+            {
+              "seasonId": 7,
+              "point": 1500,
+              "rank": 4,
+              "rewardGet": false,
+              "userName": "ＦＥＳ６",
+              "recordDate": "2026-12-07 10:45:00.0"
+            }
+          ],
+          "userChargeList": [
+            {
+              "chargeId": 2,
+              "stock": 3,
+              "purchaseDate": "2026-12-07 10:01:00.0",
+              "validDate": "2027-03-07 04:00:00"
+            }
+          ],
+          "userFavoriteList": [
+            {
+              "kind": 1,
+              "itemIdList": [
+                11806,
+                212
+              ]
+            }
+          ],
+          "userFavoritemusicList": [
+            {
+              "id": 11806,
+              "orderId": 1
+            },
+            {
+              "id": 212,
+              "orderId": 2
+            }
+          ],
+          "userActivityList": [
+            {
+              "playList": [
+                {
+                  "kind": 1,
+                  "id": 10,
+                  "sortNumber": 1796636700,
+                  "param1": 1,
+                  "param2": 0,
+                  "param3": 0,
+                  "param4": 0
+                }
+              ],
+              "musicList": [
+                {
+                  "kind": 2,
+                  "id": 11806,
+                  "sortNumber": 1796636700,
+                  "param1": 3,
+                  "param2": 1001234,
+                  "param3": 0,
+                  "param4": 0
+                }
+              ]
+            }
+          ],
+          "user2pPlaylog": {
+            "userId1": 0,
+            "userId2": 0,
+            "userName1": "",
+            "userName2": "",
+            "regionId": 0,
+            "placeId": 0,
+            "user2pPlaylogDetailList": []
+          },
+          "isNewCharacterList": "111",
+          "isNewMapList": "111",
+          "isNewLoginBonusList": "1",
+          "isNewItemList": "1111111",
+          "isNewMusicDetailList": "1111",
+          "isNewCourseList": "1",
+          "isNewFavoriteList": "1",
+          "isNewFriendSeasonRankingList": "1"
+        }
+      }
+    },
+    {
+      "name": "mai2 1.45: UserLogoutApi",
+      "path": "/SDEZ/145/Maimai2Servlet/UserLogoutApi",
+      "body": {
+        "userId": 8,
+        "accessCode": "01002000300040005008",
+        "regionId": 13,
+        "placeId": 1,
+        "clientId": "A69E01A8888",
+        "dateTime": 1796634600,
+        "type": 1
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetUserPreviewApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserPreviewApi",
+      "body": {
+        "userId": 8,
+        "segaIdAuthKey": ""
+      }
+    },
+    {
+      "name": "mai2 1.45: CMLoginApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMLoginApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetUserDataApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserDataApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetSellingCardApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetSellingCardApi",
+      "body": {},
+      "unordered": [
+        "sellingCardList"
+      ]
+    },
+    {
+      "name": "mai2 1.45: CMGetUserCardApi (empty)",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserCardApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      },
+      "ignore": [
+        "startDate",
+        "endDate"
+      ]
+    },
+    {
+      "name": "mai2 1.45: CMGetUserCharacterApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserCharacterApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      },
+      "unordered": [
+        "userCharacterList"
+      ]
+    },
+    {
+      "name": "mai2 1.45: CMGetUserItemApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserItemApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 10000000000,
+        "maxCount": 100
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetUserCardPrintErrorApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserCardPrintErrorApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "mai2 1.45: CMUpsertUserPrintApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMUpsertUserPrintApi",
+      "body": {
+        "userId": 8,
+        "userPrintDetail": {
+          "orderId": 0,
+          "printNumber": 1,
+          "printDate": "2024-12-31",
+          "serialId": "FAKECARD000000000000",
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "printerSerialId": "PRN000000001",
+          "cardRomVersion": 145,
+          "isHolograph": true,
+          "printOption1": true,
+          "printOption2": false,
+          "printOption3": false,
+          "printOption4": false,
+          "printOption5": false,
+          "printOption6": false,
+          "printOption7": false,
+          "printOption8": false,
+          "printOption9": false,
+          "printOption10": false,
+          "created": "",
+          "userCard": {
+            "cardId": 1450001,
+            "cardTypeId": 4,
+            "charaId": 101,
+            "mapId": 250001,
+            "startDate": "2026-12-07 00:00:00",
+            "endDate": "2027-01-07 00:00:00"
+          }
+        }
+      },
+      "ignore": [
+        "serialId",
+        "startDate",
+        "endDate"
+      ]
+    },
+    {
+      "name": "mai2 1.45: CMUpsertUserPrintlogApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMUpsertUserPrintlogApi",
+      "body": {
+        "userId": 8,
+        "userPrintlog": {
+          "orderId": 0,
+          "printNumber": 1,
+          "printDate": "2024-12-31",
+          "serialId": "FAKECARD000000000000",
+          "placeId": 1,
+          "clientId": "A69E01A8888",
+          "printerSerialId": "PRN000000001"
+        }
+      }
+    },
+    {
+      "name": "mai2 1.45: CMUpsertBuyCardApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMUpsertBuyCardApi",
+      "body": {
+        "userId": 8,
+        "cardId": 1450001
+      }
+    },
+    {
+      "name": "mai2 1.45: CMGetUserCardApi (after print)",
+      "path": "/SDEZ/145/Maimai2Servlet/CMGetUserCardApi",
+      "body": {
+        "userId": 8,
+        "nextIndex": 0,
+        "maxCount": 100
+      },
+      "ignore": [
+        "startDate",
+        "endDate"
+      ]
+    },
+    {
+      "name": "mai2 1.45: CMLogoutApi",
+      "path": "/SDEZ/145/Maimai2Servlet/CMLogoutApi",
+      "body": {
+        "userId": 8
+      }
+    },
+    {
+      "name": "CM 1.35: GetGameSettingApi (end of session)",
+      "path": "/SDED/135/GetGameSettingApi",
+      "body": {},
+      "ignore": [
+        "rebootStartTime",
+        "rebootEndTime"
+      ]
+    }
+  ]
+}

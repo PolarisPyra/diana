@@ -1,0 +1,807 @@
+{
+  "name": "core (allnet/billing/mucha)",
+  "tables": [
+    "event_log"
+  ],
+  "ignoreColumns": [
+    "*.id",
+    "event_log.when_logged"
+  ],
+  "steps": [
+    {
+      "name": "root dummy route",
+      "method": "GET",
+      "path": "/",
+      "encoding": "none"
+    },
+    {
+      "name": "robots.txt",
+      "method": "GET",
+      "path": "/robots.txt",
+      "encoding": "none"
+    },
+    {
+      "name": "naomitest",
+      "method": "GET",
+      "path": "/naomitest.html",
+      "encoding": "none"
+    },
+    {
+      "name": "Alive GET",
+      "method": "GET",
+      "path": "/sys/servlet/Alive",
+      "encoding": "none"
+    },
+    {
+      "name": "Alive POST",
+      "method": "POST",
+      "path": "/sys/servlet/Alive",
+      "encoding": "form",
+      "body": {},
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      }
+    },
+    {
+      "name": "PowerOn v3 SDHD 2.40 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDHD 2.15 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.15",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDDT 1.45 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDDT",
+        "ver": "1.45",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDDT 1.35 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDDT",
+        "ver": "1.35",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDEZ 1.55 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.55",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDEZ 1.35 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.35",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDED 1.35 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDED",
+        "ver": "1.35",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDED 1.30 registered machine",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDED",
+        "ver": "1.30",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v1 SDHD unregistered serial",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A0001",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "1.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v2 SDEZ registered",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.55",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "2.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v2 SDDT unregistered",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "Windows/ver.3.0"
+      },
+      "body": {
+        "game_id": "SDDT",
+        "ver": "1.45",
+        "serial": "A69E01A0002",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "2.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 SDED unregistered amdaemon UA",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "Windows/ver.6.0"
+      },
+      "body": {
+        "game_id": "SDED",
+        "ver": "1.35",
+        "serial": "A69E01A0003",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 chuni-only machine correct game",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.30",
+        "serial": "A69E01A9999",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 chuni-only machine wrong game",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDDT",
+        "ver": "1.45",
+        "serial": "A69E01A9999",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v3 unknown game",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SXXX",
+        "ver": "1.00",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn v1 unknown game unregistered",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SBZV",
+        "ver": "1.00",
+        "serial": "A69E01A0004",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "1.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "net/initialize alias v3 SDEZ",
+      "path": "/net/initialize",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.50",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      },
+      "ignore": [
+        "utc_time",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second"
+      ]
+    },
+    {
+      "name": "PowerOn missing params -> 400",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A8888"
+      }
+    },
+    {
+      "name": "PowerOn bad user agent -> 403",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "curl/8.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A0005",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      }
+    },
+    {
+      "name": "PowerOn json content type -> 422",
+      "path": "/sys/servlet/PowerOn",
+      "encoding": "json",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A8888",
+        "ip": "10.0.0.1",
+        "firm_ver": "60001",
+        "boot_ver": "0000",
+        "encode": "UTF-8",
+        "format_ver": "3.00",
+        "hops": "1",
+        "token": "1234567890"
+      }
+    },
+    {
+      "name": "DownloadOrder SDHD",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A8888",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "DownloadOrder SDDT",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDDT",
+        "ver": "1.45",
+        "serial": "A69E01A8888",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "DownloadOrder SDEZ",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.55",
+        "serial": "A69E01A8888",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "DownloadOrder SDED",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDED",
+        "ver": "1.35",
+        "serial": "A69E01A8888",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "DownloadOrder unregistered serial",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40",
+        "serial": "A69E01A0001",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "net/delivery/instruction alias",
+      "path": "/net/delivery/instruction",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDEZ",
+        "ver": "1.55",
+        "serial": "A69E01A8888",
+        "encode": "UTF-8"
+      }
+    },
+    {
+      "name": "DownloadOrder missing serial -> empty",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "form",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0"
+      },
+      "body": {
+        "game_id": "SDHD",
+        "ver": "2.40"
+      }
+    },
+    {
+      "name": "LoaderStateRecorder registered",
+      "path": "/sys/servlet/LoaderStateRecorder",
+      "encoding": "form",
+      "body": {
+        "serial": "A69E01A8888",
+        "dld_st": "130",
+        "nb_ftd": "2",
+        "nb_dld": "2"
+      }
+    },
+    {
+      "name": "LoaderStateRecorder unregistered",
+      "path": "/sys/servlet/LoaderStateRecorder",
+      "encoding": "form",
+      "body": {
+        "serial": "A69E01A0006",
+        "dld_st": "0",
+        "nb_ftd": "5",
+        "nb_dld": "1"
+      }
+    },
+    {
+      "name": "LoaderStateRecorder missing fields -> NG",
+      "path": "/sys/servlet/LoaderStateRecorder",
+      "encoding": "form",
+      "body": {
+        "serial": "A69E01A8888"
+      }
+    },
+    {
+      "name": "DownloadOrder DFI (Pragma) SDHD",
+      "path": "/sys/servlet/DownloadOrder",
+      "encoding": "raw",
+      "headers": {
+        "User-Agent": "ALL.Net_PC_Win2/ver1.0",
+        "Pragma": "DFI",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "eJxLT8xNjc9MsQ128XBRK0stsjXSMzFQK04tykzMsXU0s3Q1MHS0AAK11Lzk/JRU29AQN10LAMNyEBo="
+    },
+    {
+      "name": "Billing request registered keychip",
+      "path": "/request/",
+      "encoding": "raw",
+      "body": "keychipid=A69E01A8888&functype=0&gameid=SDHD&gamever=2.40&boardid=AAV0000001&tenpoip=10.0.0.1&libalibver=3.000&datamax=1&billingtype=1&protocolver=1.000&operatingfix=0&traceleft=0&requestno=12&datesync=1&timezone=+09:00&date=20241231120000&crcerrcnt=0&memrepair=0&playcnt=10&playlimit=1024&nearfull=1000\r\ncs=0&rn=1&sn=1&tt=0&ds=1&dt=20241231115000&kn=A69E01A8888&alib=3.000&gi=SDHD&gv=2.40&bn=AAV0000001&ti=10.0.0.1&pc=10&pl=1024&ic=1&in=1&kk=0&playerno=1\r\n"
+    },
+    {
+      "name": "Billing request unregistered keychip, billing type B",
+      "path": "/request",
+      "encoding": "raw",
+      "body": "keychipid=A69E01A0007&functype=0&gameid=SDHD&gamever=2.40&boardid=AAV0000001&tenpoip=10.0.0.1&libalibver=3.000&datamax=1&billingtype=0&protocolver=1.000&operatingfix=0&traceleft=0&requestno=13&datesync=1&timezone=+09:00&date=20241231120000&crcerrcnt=0&memrepair=0&playcnt=1024&playlimit=1024&nearfull=1000\r\ncs=0&rn=1&sn=1&tt=0&ds=1&dt=20241231115000&kn=A69E01A0007&alib=3.000&gi=SDHD&gv=2.40&bn=AAV0000001&ti=10.0.0.1&pc=10&pl=1024&ic=1&in=1&kk=0&playerno=1\r\n"
+    },
+    {
+      "name": "Billing request with traceleft -> result=6",
+      "path": "/request/",
+      "encoding": "raw",
+      "body": "keychipid=A69E01A8888&functype=0&gameid=SDHD&gamever=2.40&boardid=AAV0000001&tenpoip=10.0.0.1&libalibver=3.000&datamax=1&billingtype=1&protocolver=1.000&operatingfix=0&traceleft=25&requestno=12&datesync=1&timezone=+09:00&date=20241231120000&crcerrcnt=0&memrepair=0&playcnt=10&playlimit=1024&nearfull=1000\r\ncs=0&rn=1&sn=1&tt=0&ds=1&dt=20241231115000&kn=A69E01A8888&alib=3.000&gi=SDHD&gv=2.40&bn=AAV0000001&ti=10.0.0.1&pc=10&pl=1024&ic=1&in=1&kk=0&playerno=1\r\n"
+    },
+    {
+      "name": "Billing request missing fields -> result=5",
+      "path": "/request/",
+      "encoding": "raw",
+      "body": "keychipid=A69E01A8888&functype=0&gameid=SDHD\r\n"
+    },
+    {
+      "name": "Mucha boardauth (no mucha games) -> RESULTS=000",
+      "path": "/mucha_front/boardauth.do",
+      "encoding": "form",
+      "body": {
+        "gameVer": "1.00",
+        "sendDate": "20241231",
+        "serialNum": "0011223344556677",
+        "gameCd": "S121",
+        "boardType": "1",
+        "boardId": "ABC",
+        "mac": "000000000000",
+        "placeId": "JPN0001",
+        "storeRouterIp": "10.0.0.1",
+        "countryCd": "JPN",
+        "useToken": "0",
+        "allToken": "0"
+      }
+    },
+    {
+      "name": "Mucha boardauth missing fields",
+      "path": "/mucha_front/boardauth.do",
+      "encoding": "form",
+      "body": {
+        "gameVer": "1.00"
+      }
+    },
+    {
+      "name": "Mucha updatacheck unknown game",
+      "path": "/mucha_front/updatacheck.do",
+      "encoding": "form",
+      "body": {
+        "gameVer": "1.00",
+        "gameCd": "S121",
+        "serialNum": "ABCD",
+        "countryCd": "JPN",
+        "placeId": "JPN0001",
+        "storeRouterIp": "10.0.0.1"
+      }
+    },
+    {
+      "name": "Mucha downloadstate",
+      "path": "/mucha_front/downloadstate.do",
+      "encoding": "form",
+      "body": {
+        "gameCd": "S121",
+        "updateVer": "1.01",
+        "serialNum": "ABCD",
+        "fileSize": "100",
+        "downloadState": "1",
+        "isUpdate": "0",
+        "isAutoUpdate": "0"
+      }
+    }
+  ]
+}

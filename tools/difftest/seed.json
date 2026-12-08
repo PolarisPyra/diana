@@ -1,0 +1,1049 @@
+{
+ "aime_user": [
+  {
+   "id": 1,
+   "username": "difftest1",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 2,
+   "username": "difftest2",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 3,
+   "username": "difftest3",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 4,
+   "username": "difftest4",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 5,
+   "username": "difftest5",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 6,
+   "username": "difftest6",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  },
+  {
+   "id": 8,
+   "username": "difftest8",
+   "permissions": 1,
+   "created_date": "2024-01-01 00:00:00"
+  }
+ ],
+ "aime_card": [
+  {
+   "id": 101,
+   "user": 1,
+   "access_code": "01002000300040005001",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 102,
+   "user": 2,
+   "access_code": "01002000300040005002",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 103,
+   "user": 3,
+   "access_code": "01002000300040005003",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 104,
+   "user": 4,
+   "access_code": "01002000300040005004",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 105,
+   "user": 5,
+   "access_code": "01002000300040005005",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 106,
+   "user": 6,
+   "access_code": "01002000300040005006",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  },
+  {
+   "id": 108,
+   "user": 8,
+   "access_code": "01002000300040005008",
+   "created_date": "2024-01-01 00:00:00",
+   "is_locked": false,
+   "is_banned": false
+  }
+ ],
+ "arcade": [
+  {
+   "id": 1,
+   "name": "Difftest Arcade",
+   "nickname": "Difftest",
+   "country": "JPN",
+   "country_id": 1,
+   "state": "Tokyo",
+   "city": "Shibuya",
+   "region_id": 13,
+   "timezone": "+0900",
+   "ip": "10.0.0.1"
+  }
+ ],
+ "machine": [
+  {
+   "id": 1,
+   "arcade": 1,
+   "serial": "A69E01A8888",
+   "board": "AAV0",
+   "game": null,
+   "country": null,
+   "timezone": null,
+   "memo": "difftest any game",
+   "is_cab": true
+  },
+  {
+   "id": 2,
+   "arcade": 1,
+   "serial": "A69E01A9999",
+   "board": "AAV0",
+   "game": "SDHD",
+   "country": "JPN",
+   "timezone": null,
+   "memo": "difftest chuni only",
+   "is_cab": true
+  }
+ ],
+ "mai2_static_event": [
+  {
+   "version": 19,
+   "eventId": 19010101,
+   "type": 1,
+   "name": "difftest fes event A",
+   "startDate": "2026-01-01 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 19,
+   "eventId": 19010102,
+   "type": 1,
+   "name": "difftest fes event B",
+   "startDate": "2026-01-02 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "eventId": 25010101,
+   "type": 1,
+   "name": "difftest circle event A",
+   "startDate": "2026-02-01 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "eventId": 25010102,
+   "type": 1,
+   "name": "difftest circle event B",
+   "startDate": "2026-02-02 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "eventId": 25010103,
+   "type": 2,
+   "name": "difftest circle event disabled",
+   "startDate": "2026-02-03 00:00:00",
+   "enabled": 0
+  }
+ ],
+ "mai2_static_ticket": [
+  {
+   "version": 19,
+   "ticketId": 1,
+   "kind": 1,
+   "name": "difftest fes ticket",
+   "price": 1,
+   "enabled": 1
+  },
+  {
+   "version": 19,
+   "ticketId": 6,
+   "kind": 2,
+   "name": "difftest fes event ticket",
+   "price": 3,
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "ticketId": 1,
+   "kind": 1,
+   "name": "difftest circle ticket",
+   "price": 1,
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "ticketId": 6,
+   "kind": 2,
+   "name": "difftest circle event ticket",
+   "price": 3,
+   "enabled": 1
+  }
+ ],
+ "mai2_static_cards": [
+  {
+   "version": 19,
+   "cardId": 1300001,
+   "cardName": "difftest fes card 1",
+   "startDate": "2026-01-01 00:00:00",
+   "endDate": "2030-01-01 00:00:00",
+   "noticeStartDate": "2026-01-01 00:00:00",
+   "noticeEndDate": "2030-01-01 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 19,
+   "cardId": 1300002,
+   "cardName": "difftest fes card 2",
+   "startDate": "2026-01-01 00:00:00",
+   "endDate": "2030-01-01 00:00:00",
+   "noticeStartDate": "2026-01-01 00:00:00",
+   "noticeEndDate": "2030-01-01 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "cardId": 1600001,
+   "cardName": "difftest circle card 1",
+   "startDate": "2026-01-01 00:00:00",
+   "endDate": "2030-01-01 00:00:00",
+   "noticeStartDate": "2026-01-01 00:00:00",
+   "noticeEndDate": "2030-01-01 00:00:00",
+   "enabled": 1
+  },
+  {
+   "version": 25,
+   "cardId": 1600002,
+   "cardName": "difftest circle card 2",
+   "startDate": "2026-01-01 00:00:00",
+   "endDate": "2030-01-01 00:00:00",
+   "noticeStartDate": "2026-01-01 00:00:00",
+   "noticeEndDate": "2030-01-01 00:00:00",
+   "enabled": 1
+  }
+ ],
+ "mai2_item_present": [
+  {
+   "version": 25,
+   "user": null,
+   "itemKind": 1,
+   "itemId": 350201,
+   "stock": 1,
+   "startDate": null,
+   "endDate": null
+  },
+  {
+   "version": 25,
+   "user": 5,
+   "itemKind": 2,
+   "itemId": 450201,
+   "stock": 2,
+   "startDate": null,
+   "endDate": null
+  },
+  {
+   "version": 19,
+   "user": 6,
+   "itemKind": 1,
+   "itemId": 350301,
+   "stock": 1,
+   "startDate": null,
+   "endDate": null
+  }
+ ],
+ "mai2_user_rival": [
+  {
+   "user": 5,
+   "rival": 6,
+   "show": 1
+  },
+  {
+   "user": 6,
+   "rival": 5,
+   "show": 1
+  }
+ ],
+ "ongeki_static_events": [
+  {
+   "id": 9001,
+   "version": 6,
+   "eventId": 1001,
+   "type": 1,
+   "name": "Difftest Announcement",
+   "startDate": "2022-03-03 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "eventId": 2001,
+   "type": 6,
+   "name": "Difftest Ranking",
+   "startDate": "2022-03-03 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9003,
+   "version": 6,
+   "eventId": 3001,
+   "type": 17,
+   "name": "Difftest Tech Challenge",
+   "startDate": "2022-04-01 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9004,
+   "version": 6,
+   "eventId": 3002,
+   "type": 13,
+   "name": "Difftest Disabled Mission",
+   "startDate": "2022-04-01 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 0,
+   "opt": null
+  },
+  {
+   "id": 9005,
+   "version": 7,
+   "eventId": 4001,
+   "type": 6,
+   "name": "Difftest BM Ranking",
+   "startDate": "2022-11-08 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9006,
+   "version": 7,
+   "eventId": 4002,
+   "type": 20,
+   "name": "Difftest BM Map",
+   "startDate": "2023-01-12 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9007,
+   "version": 7,
+   "eventId": 4003,
+   "type": 17,
+   "name": "Difftest BM Tech",
+   "startDate": "2023-02-01 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "enabled": 1,
+   "opt": null
+  }
+ ],
+ "ongeki_static_music_ranking_list": [
+  {
+   "id": 9001,
+   "version": 6,
+   "musicId": 228,
+   "point": 1500,
+   "userName": "RANKER01"
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "musicId": 504,
+   "point": 1200,
+   "userName": "RANKER02"
+  },
+  {
+   "id": 9003,
+   "version": 7,
+   "musicId": 723,
+   "point": 900,
+   "userName": "RANKER03"
+  }
+ ],
+ "ongeki_static_rewards": [
+  {
+   "id": 9001,
+   "version": 6,
+   "rewardId": 100001,
+   "rewardname": "Difftest Money",
+   "itemKind": 6,
+   "itemId": 1,
+   "opt": null
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "rewardId": 100002,
+   "rewardname": "Difftest Nameplate",
+   "itemKind": 2,
+   "itemId": 100100,
+   "opt": null
+  },
+  {
+   "id": 9003,
+   "version": 7,
+   "rewardId": 100003,
+   "rewardname": "Difftest BM Trophy",
+   "itemKind": 3,
+   "itemId": 700100,
+   "opt": null
+  }
+ ],
+ "ongeki_static_present_list": [
+  {
+   "id": 9001,
+   "version": 6,
+   "presentId": 1,
+   "presentName": "Difftest Present",
+   "rewardId": 100001,
+   "stock": 1,
+   "message": "Thanks for playing",
+   "startDate": "2022-03-03 07:00:00.0",
+   "endDate": "2038-01-01 00:00:00.0"
+  },
+  {
+   "id": 9002,
+   "version": 7,
+   "presentId": 2,
+   "presentName": "Difftest BM Present",
+   "rewardId": 100003,
+   "stock": 2,
+   "message": "bright MEMORY",
+   "startDate": "2022-11-08 07:00:00.0",
+   "endDate": "2038-01-01 00:00:00.0"
+  }
+ ],
+ "ongeki_static_tech_music": [
+  {
+   "id": 9001,
+   "version": 6,
+   "eventId": 3001,
+   "musicId": 228,
+   "level": 3
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "eventId": 3001,
+   "musicId": 504,
+   "level": 3
+  },
+  {
+   "id": 9003,
+   "version": 7,
+   "eventId": 4003,
+   "musicId": 723,
+   "level": 10
+  }
+ ],
+ "ongeki_static_gachas": [
+  {
+   "id": 9001,
+   "version": 6,
+   "gachaId": 1011,
+   "gachaName": "無料ガチャ",
+   "type": 0,
+   "kind": 3,
+   "isCeiling": 0,
+   "maxSelectPoint": 0,
+   "ceilingCnt": 10,
+   "changeRateCnt1": 0,
+   "changeRateCnt2": 0,
+   "startDate": "2018-01-01 00:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2018-01-01 00:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00",
+   "convertEndDate": "2038-01-01 00:00:00",
+   "opt": null
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "gachaId": 1012,
+   "gachaName": "無料ガチャ（SR確定）",
+   "type": 0,
+   "kind": 3,
+   "isCeiling": 0,
+   "maxSelectPoint": 0,
+   "ceilingCnt": 10,
+   "changeRateCnt1": 0,
+   "changeRateCnt2": 0,
+   "startDate": "2018-01-01 00:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2018-01-01 00:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00",
+   "convertEndDate": "2038-01-01 00:00:00",
+   "opt": null
+  },
+  {
+   "id": 9003,
+   "version": 6,
+   "gachaId": 1072,
+   "gachaName": "Difftest Pickup",
+   "type": 0,
+   "kind": 1,
+   "isCeiling": 1,
+   "maxSelectPoint": 33,
+   "ceilingCnt": 100,
+   "changeRateCnt1": 10,
+   "changeRateCnt2": 20,
+   "startDate": "2022-03-03 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2022-03-03 07:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00",
+   "convertEndDate": "2038-01-01 00:00:00",
+   "opt": null
+  },
+  {
+   "id": 9004,
+   "version": 7,
+   "gachaId": 1149,
+   "gachaName": "Difftest BM Pickup",
+   "type": 0,
+   "kind": 1,
+   "isCeiling": 1,
+   "maxSelectPoint": 33,
+   "ceilingCnt": 100,
+   "changeRateCnt1": 10,
+   "changeRateCnt2": 20,
+   "startDate": "2022-11-08 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2022-11-08 07:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00",
+   "convertEndDate": "2038-01-01 00:00:00",
+   "opt": null
+  }
+ ],
+ "ongeki_static_gacha_cards": [
+  {
+   "id": 9001,
+   "gachaId": 1011,
+   "cardId": 100997,
+   "rarity": 3,
+   "weight": 1,
+   "isPickup": 0,
+   "isSelect": 0
+  },
+  {
+   "id": 9002,
+   "gachaId": 1011,
+   "cardId": 100984,
+   "rarity": 4,
+   "weight": 1,
+   "isPickup": 0,
+   "isSelect": 0
+  },
+  {
+   "id": 9003,
+   "gachaId": 1072,
+   "cardId": 101020,
+   "rarity": 2,
+   "weight": 3,
+   "isPickup": 0,
+   "isSelect": 1
+  },
+  {
+   "id": 9004,
+   "gachaId": 1072,
+   "cardId": 100998,
+   "rarity": 3,
+   "weight": 2,
+   "isPickup": 1,
+   "isSelect": 1
+  },
+  {
+   "id": 9005,
+   "gachaId": 1072,
+   "cardId": 100985,
+   "rarity": 4,
+   "weight": 1,
+   "isPickup": 1,
+   "isSelect": 1
+  }
+ ],
+ "ongeki_static_cards": [
+  {
+   "id": 9001,
+   "version": 6,
+   "cardId": 100001,
+   "name": "Difftest R",
+   "charaId": 1000,
+   "nickName": "R",
+   "school": "Ongeki",
+   "attribute": "Fire",
+   "gakunen": "1",
+   "rarity": 1,
+   "levelParam": "100,200",
+   "skillId": 100001,
+   "choKaikaSkillId": 100001,
+   "cardNumber": "[O.N.G.E.K.I.]1.0-0001",
+   "imagePath": null,
+   "opt": null
+  },
+  {
+   "id": 9002,
+   "version": 6,
+   "cardId": 100002,
+   "name": "Difftest SR",
+   "charaId": 1001,
+   "nickName": "SR",
+   "school": "Ongeki",
+   "attribute": "Aqua",
+   "gakunen": "2",
+   "rarity": 2,
+   "levelParam": "200,300",
+   "skillId": 100002,
+   "choKaikaSkillId": 100002,
+   "cardNumber": "[O.N.G.E.K.I.]1.0-0002",
+   "imagePath": null,
+   "opt": null
+  },
+  {
+   "id": 9003,
+   "version": 6,
+   "cardId": 100003,
+   "name": "Difftest SSR",
+   "charaId": 1002,
+   "nickName": "SSR",
+   "school": "Ongeki",
+   "attribute": "Leaf",
+   "gakunen": "3",
+   "rarity": 3,
+   "levelParam": "300,400",
+   "skillId": 100003,
+   "choKaikaSkillId": 100003,
+   "cardNumber": "[O.N.G.E.K.I.]1.0-0003",
+   "imagePath": null,
+   "opt": null
+  }
+ ],
+ "ongeki_profile_rival": [
+  {
+   "id": 9001,
+   "user": 4,
+   "rivalUserId": 3
+  }
+ ],
+ "chuni_static_music": [
+  {
+   "id": 1,
+   "version": 18,
+   "songId": 2701,
+   "chartId": 3,
+   "title": "Difftest Song A",
+   "artist": "Difftest",
+   "level": 14.5,
+   "genre": "ORIGINAL",
+   "jacketPath": "",
+   "worldsEndTag": "",
+   "opt": null
+  },
+  {
+   "id": 2,
+   "version": 18,
+   "songId": 2702,
+   "chartId": 3,
+   "title": "Difftest Song B",
+   "artist": "Difftest",
+   "level": 14.5,
+   "genre": "ORIGINAL",
+   "jacketPath": "",
+   "worldsEndTag": "",
+   "opt": null
+  }
+ ],
+ "chuni_static_charge": [
+  {
+   "id": 1,
+   "version": 18,
+   "chargeId": 2060,
+   "name": "Difftest Premium Ticket",
+   "expirationDays": 30,
+   "consumeType": 1,
+   "sellingAppeal": 1,
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 2,
+   "version": 13,
+   "chargeId": 2230,
+   "name": "Difftest SUN Ticket",
+   "expirationDays": 0,
+   "consumeType": 0,
+   "sellingAppeal": 0,
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 3,
+   "version": 13,
+   "chargeId": 2231,
+   "name": "Difftest disabled charge",
+   "expirationDays": 0,
+   "consumeType": 0,
+   "sellingAppeal": 0,
+   "enabled": 0,
+   "opt": null
+  }
+ ],
+ "chuni_static_events": [
+  {
+   "id": 1,
+   "version": 18,
+   "eventId": 17001,
+   "type": 1,
+   "name": "Difftest X-VERSE event",
+   "startDate": "2025-01-15 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 2,
+   "version": 18,
+   "eventId": 17021,
+   "type": 3,
+   "name": "Difftest X-VERSE ep. ORIGIN map flag",
+   "startDate": "2025-01-15 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 3,
+   "version": 18,
+   "eventId": 17042,
+   "type": 8,
+   "name": "Difftest Linked GATE ORIGIN",
+   "startDate": "2025-01-15 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 4,
+   "version": 18,
+   "eventId": 17104,
+   "type": 3,
+   "name": "Difftest X-VERSE ep. AIR map flag",
+   "startDate": "2025-02-12 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 5,
+   "version": 18,
+   "eventId": 17106,
+   "type": 8,
+   "name": "Difftest Linked GATE AIR",
+   "startDate": "2025-02-12 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 6,
+   "version": 18,
+   "eventId": 17999,
+   "type": 1,
+   "name": "Difftest disabled event",
+   "startDate": "2025-01-15 07:00:00",
+   "enabled": 0,
+   "opt": null
+  },
+  {
+   "id": 7,
+   "version": 13,
+   "eventId": 13001,
+   "type": 1,
+   "name": "Difftest SUN event",
+   "startDate": "2023-12-14 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 8,
+   "version": 13,
+   "eventId": 13002,
+   "type": 3,
+   "name": "Difftest SUN map flag",
+   "startDate": "2024-01-11 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 9,
+   "version": 17,
+   "eventId": 16006,
+   "type": 3,
+   "name": "Difftest VERSE ep. I map flag",
+   "startDate": "2024-12-12 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 10,
+   "version": 17,
+   "eventId": 16043,
+   "type": 8,
+   "name": "Difftest VERSE UC always",
+   "startDate": "2024-12-12 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 11,
+   "version": 17,
+   "eventId": 16044,
+   "type": 8,
+   "name": "Difftest VERSE UC Theatore",
+   "startDate": "2024-12-12 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 12,
+   "version": 19,
+   "eventId": 17042,
+   "type": 8,
+   "name": "Difftest X-VERSE-X Linked GATE ORIGIN",
+   "startDate": "2025-07-16 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 13,
+   "version": 19,
+   "eventId": 18080,
+   "type": 3,
+   "name": "Difftest X-VERSE-X map flag",
+   "startDate": "2025-07-16 07:00:00",
+   "enabled": 1,
+   "opt": null
+  },
+  {
+   "id": 14,
+   "version": 19,
+   "eventId": 18559,
+   "type": 3,
+   "name": "Difftest X-VERSE-X secret area",
+   "startDate": "2025-08-13 07:00:00",
+   "enabled": 1,
+   "opt": null
+  }
+ ],
+ "chuni_static_cards": [
+  {
+   "id": 1,
+   "version": 11,
+   "cardId": 101001,
+   "charaName": "Difftest Chara A",
+   "charaId": 10010,
+   "presentName": "Difftest Present A",
+   "rarity": 4,
+   "labelType": 1,
+   "difType": 1,
+   "miss": 1,
+   "combo": 1,
+   "chain": 1,
+   "skillName": "Difftest Skill A"
+  },
+  {
+   "id": 2,
+   "version": 11,
+   "cardId": 101002,
+   "charaName": "Difftest Chara B",
+   "charaId": 10020,
+   "presentName": "Difftest Present B",
+   "rarity": 3,
+   "labelType": 1,
+   "difType": 1,
+   "miss": 1,
+   "combo": 1,
+   "chain": 1,
+   "skillName": "Difftest Skill B"
+  },
+  {
+   "id": 3,
+   "version": 11,
+   "cardId": 101003,
+   "charaName": "Difftest Chara C",
+   "charaId": 10030,
+   "presentName": "Difftest Present C",
+   "rarity": 2,
+   "labelType": 1,
+   "difType": 1,
+   "miss": 1,
+   "combo": 1,
+   "chain": 1,
+   "skillName": "Difftest Skill C"
+  }
+ ],
+ "chuni_static_gachas": [
+  {
+   "id": 1,
+   "version": 11,
+   "gachaId": 1001,
+   "gachaName": "Difftest Gacha",
+   "type": 0,
+   "kind": 0,
+   "isCeiling": 1,
+   "ceilingCnt": 10,
+   "changeRateCnt1": 0,
+   "changeRateCnt2": 0,
+   "startDate": "2021-11-04 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2021-11-04 07:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00"
+  },
+  {
+   "id": 2,
+   "version": 13,
+   "gachaId": 1301,
+   "gachaName": "Difftest SUN Gacha",
+   "type": 0,
+   "kind": 1,
+   "isCeiling": 0,
+   "ceilingCnt": 10,
+   "changeRateCnt1": 0,
+   "changeRateCnt2": 0,
+   "startDate": "2023-12-14 07:00:00",
+   "endDate": "2038-01-01 00:00:00",
+   "noticeStartDate": "2023-12-14 07:00:00",
+   "noticeEndDate": "2038-01-01 00:00:00"
+  }
+ ],
+ "chuni_static_gacha_cards": [
+  {
+   "id": 1,
+   "gachaId": 1001,
+   "cardId": 101001,
+   "rarity": 4,
+   "weight": 1,
+   "isPickup": 1
+  },
+  {
+   "id": 2,
+   "gachaId": 1001,
+   "cardId": 101002,
+   "rarity": 3,
+   "weight": 1,
+   "isPickup": 0
+  },
+  {
+   "id": 3,
+   "gachaId": 1001,
+   "cardId": 101003,
+   "rarity": 2,
+   "weight": 1,
+   "isPickup": 0
+  }
+ ],
+ "chuni_static_login_bonus_preset": [
+  {
+   "presetId": 1001,
+   "version": 18,
+   "presetName": "Difftest X-VERSE login bonus",
+   "isEnabled": 1,
+   "opt": null
+  },
+  {
+   "presetId": 3001,
+   "version": 13,
+   "presetName": "Difftest SUN login bonus",
+   "isEnabled": 1,
+   "opt": null
+  }
+ ],
+ "chuni_static_login_bonus": [
+  {
+   "id": 1,
+   "version": 18,
+   "presetId": 1001,
+   "loginBonusId": 1,
+   "loginBonusName": "Day 1",
+   "presentId": 8000,
+   "presentName": "Difftest Ticket",
+   "itemNum": 1,
+   "needLoginDayCount": 1,
+   "loginBonusCategoryType": 1,
+   "opt": null
+  },
+  {
+   "id": 2,
+   "version": 18,
+   "presetId": 1001,
+   "loginBonusId": 2,
+   "loginBonusName": "Day 2",
+   "presentId": 8001,
+   "presentName": "Difftest Ticket 2",
+   "itemNum": 2,
+   "needLoginDayCount": 2,
+   "loginBonusCategoryType": 1,
+   "opt": null
+  },
+  {
+   "id": 3,
+   "version": 18,
+   "presetId": 1001,
+   "loginBonusId": 3,
+   "loginBonusName": "Day 3",
+   "presentId": 8002,
+   "presentName": "Difftest Ticket 3",
+   "itemNum": 3,
+   "needLoginDayCount": 3,
+   "loginBonusCategoryType": 2,
+   "opt": null
+  },
+  {
+   "id": 4,
+   "version": 13,
+   "presetId": 3001,
+   "loginBonusId": 1,
+   "loginBonusName": "Day 1",
+   "presentId": 6000,
+   "presentName": "Difftest SUN Present",
+   "itemNum": 1,
+   "needLoginDayCount": 1,
+   "loginBonusCategoryType": 1,
+   "opt": null
+  }
+ ]
+}

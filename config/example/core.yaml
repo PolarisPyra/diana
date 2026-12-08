@@ -1,0 +1,76 @@
+# Diana core configuration. Same keys as the Python core.yaml; the
+# database section now points at PostgreSQL. Every value can be overridden
+# with an environment variable CFG_core_<section>_<key>, e.g.
+# CFG_core_database_password.
+server:
+  listen_address: "127.0.0.1"
+  hostname: "localhost"
+  port: 80
+  ssl_key: "cert/title.key"
+  ssl_cert: "cert/title.pem"
+  allow_user_registration: True
+  allow_unregistered_serials: True
+  name: "Diana"
+  is_develop: False
+  is_using_proxy: False
+  proxy_port: 0
+  proxy_port_ssl: 0
+  log_dir: "logs"
+  check_arcade_ip: False
+  strict_ip_checking: False
+
+title:
+  loglevel: "info"
+  reboot_start_time: ""
+  reboot_end_time: ""
+
+database:
+  host: "localhost"
+  username: "aime"
+  password: "aime"
+  name: "aime"
+  port: 5432
+  protocol: "postgres"
+  ssl_enabled: False
+  # ssl_mode is passed to pgx (disable, require, verify-full, ...);
+  # empty means "require" when ssl_enabled is True, else "disable"
+  ssl_mode: ""
+  # pgx pool size; keep it small on a small VPS
+  max_connections: 8
+  loglevel: "info"
+
+frontend:
+  enable: False
+
+allnet:
+  standalone: False
+  port: 80
+  loglevel: "info"
+  allow_online_updates: False
+  update_cfg_folder: ""
+  save_billing: False
+
+billing:
+  standalone: True
+  loglevel: "info"
+  port: 8443
+  ssl_key: "cert/server.key"
+  ssl_cert: "cert/server.pem"
+  signing_key: "cert/billing.key"
+
+aimedb:
+  enable: True
+  listen_address: ""
+  loglevel: "info"
+  port: 22345
+  key: ""
+  id_secret: ""
+  id_lifetime_seconds: 86400
+
+chimedb:
+  enable: False
+  loglevel: "info"
+  key: ""
+
+mucha:
+  loglevel: "info"

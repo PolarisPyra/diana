@@ -1,0 +1,146 @@
+// Package server assembles the HTTP apps of core/app.py and core/allnet.py
+// (app, app_billing, app_allnet).
+package server
+
+import (
+	"crypto/tls"
+	"net/http"
+
+	"github.com/PolarisPyra/diana/internal/allnet"
+	"github.com/PolarisPyra/diana/internal/chimedb"
+	"github.com/PolarisPyra/diana/internal/config"
+	"github.com/PolarisPyra/diana/internal/db"
+	"github.com/PolarisPyra/diana/internal/httpx"
+	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/internal/mucha"
+	"github.com/PolarisPyra/diana/internal/router"
+	"github.com/PolarisPyra/diana/internal/title"
+)
+
+// RobotsTxt is FrontendServlet.robots.
+const RobotsTxt = "User-agent: *\nDisallow: /\n\nUser-agent: AdsBot-Google\nDisallow: /"
+
+// OptionsFrom builds database connection options from core.yaml.
+func OptionsFrom(cfg *config.Core) db.Options {
+	return db.Options{
+		Host: cfg.Database.Host(), User: cfg.Database.Username(), Password: cfg.Database.Password(),
+		Name: cfg.Database.Name(), Port: cfg.Database.Port(), SSLMode: cfg.Database.SSLMode(),
+		MaxConns: int32(cfg.Database.MaxConns()),
+	}
+}
+
+// CoreLogger is the "core" logger of core/app.py and index.py: DEBUG in
+// develop mode, INFO otherwise.
+func CoreLogger(cfg *config.Core) *logging.Logger {
+	lv := logging.Info
+	if cfg.Server.IsDevelop() {
+		lv = logging.Debug
+	}
+	return logging.New(cfg.Server.LogDir(), "core", "Core", lv)
+}
+
+// Main is the main app of core/app.py.
+type Main struct {
+	Router  *router.Router
+	Mucha   *mucha.Servlet
+	Billing *allnet.BillingServlet // nil when billing is standalone
+	Allnet  *allnet.Servlet        // nil when allnet is standalone
+	Chimedb *chimedb.Servlet       // nil when chimedb is disabled
+}
+
+func robots(w http.ResponseWriter, r *http.Request) { httpx.Text(w, http.StatusOK, RobotsTxt) }
+
+func dummy(w http.ResponseWriter, r *http.Request) { httpx.Text(w, http.StatusOK, "Service OK") }
+
+// NewMain builds the main app with the routes in core/app.py order: mucha,
+// robots.txt, billing (unless standalone), allnet (unless standalone, plus
+// the online update routes), chimedb (when enabled), the "/" dummy route,
+// then each title's routes in registry order. titles must already be
+// loaded (title.Load), like TitleServlet was before MuchaServlet. log is
+// used for handler panics. It fails where Python exited (chimedb key not
+// set).
+func NewMain(env *title.Env, titles *title.Registry, log *logging.Logger) (*Main, error) {
+	cfg := env.Core
+	m := &Main{Router: router.New(log)}
+	m.Router.Debug = cfg.Server.IsDevelop()
+	m.Mucha = mucha.New(cfg, env.Data, titles)
+	m.Router.Add(m.Mucha.Routes()...)
+	m.Router.Add(router.R("/robots.txt", robots))
+
+	if !cfg.Billing.Standalone() {
+		m.Billing = allnet.NewBilling(cfg, env.CfgDir, env.Data)
+		m.Router.Add(m.Billing.Routes()...)
+	}
+	if !cfg.Allnet.Standalone() {
+		m.Allnet = allnet.New(cfg, env.CfgDir, env.Data, titles)
+		m.Router.Add(m.Allnet.MainRoutes()...)
+	}
+	if cfg.Chimedb.Enable() {
+		c, err := chimedb.New(cfg, env.Data)
+		if err != nil {
+			return nil, err
+		}
+		m.Chimedb = c
+		m.Router.Add(c.Routes()...)
+	}
+	// eamuse is not ported: "/" is always the dummy route.
+	m.Router.Add(router.R("/", dummy))
+
+	if titles != nil {
+		for _, code := range titles.Codes {
+			if s, ok := titles.Get(code); ok {
+				m.Router.Add(s.Routes()...)
+			}
+		}
+	}
+	return m, nil
+}
+
+// App is a standalone app with its on_startup hook.
+type App struct {
+	Router  *router.Router
+	Startup func()
+}
+
+// NewBillingApp is app_billing of core/allnet.py.
+func NewBillingApp(env *title.Env, log *logging.Logger) (*App, *allnet.BillingServlet) {
+	b := allnet.NewBilling(env.Core, env.CfgDir, env.Data)
+	rt := router.New(log)
+	rt.Debug = env.Core.Server.IsDevelop()
+	rt.Add(b.Routes()...)
+	return &App{Router: rt, Startup: b.Startup}, b
+}
+
+// NewAllnetApp is app_allnet of core/allnet.py.
+func NewAllnetApp(env *title.Env, titles *title.Registry, log *logging.Logger) (*App, *allnet.Servlet) {
+	a := allnet.New(env.Core, env.CfgDir, env.Data, titles)
+	rt := router.New(log)
+	rt.Debug = env.Core.Server.IsDevelop()
+	rt.Add(a.StandaloneRoutes()...)
+	return &App{Router: rt, Startup: a.Startup}, a
+}
+
+// TLSConfig is the TLS setup uvicorn got from index.py: ssl_version=3 is
+// ssl.PROTOCOL_TLSv1, so only TLS 1.0 is offered, and the billing cipher
+// string "DEFAULT:!aNULL:!eNULL:!MD5:!3DES:!DES:!RC4:!IDEA:!SEED:!aDSS:!SRP:!PSK"
+// leaves the AES CBC suites, RSA key exchange included (Go no longer enables
+// those by default, so they are listed explicitly).
+func TLSConfig(certFile, keyFile string) (*tls.Config, error) {
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		return nil, err
+	}
+	return &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS10,
+		MaxVersion:   tls.VersionTLS10,
+		CipherSuites: []uint16{
+			tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
+			tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+			tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_RSA_WITH_AES_128_CBC_SHA,
+		},
+	}, nil
+}

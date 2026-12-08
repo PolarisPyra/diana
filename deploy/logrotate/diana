@@ -1,0 +1,14 @@
+# Install as /etc/logrotate.d/diana. The server keeps its log files open
+# (logs/<name>.log, opened for append), so copytruncate is used: the file is
+# copied and then emptied in place, and the server carries on writing to it.
+/opt/diana/logs/*.log {
+	su diana diana
+	daily
+	maxsize 50M
+	rotate 14
+	missingok
+	notifempty
+	compress
+	delaycompress
+	copytruncate
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Diana database backup
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=15min
+# Run at boot if the VPS was off at 04:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

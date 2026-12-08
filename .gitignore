@@ -1,0 +1,10 @@
+# build output
+/bin/
+# local configs hold keys and passwords; only the examples are tracked
+/config/*
+!/config/example/
+# runtime output
+/logs/
+/titles/
+/cert/
+__pycache__/

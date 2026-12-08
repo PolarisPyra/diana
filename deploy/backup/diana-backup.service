@@ -1,0 +1,35 @@
+[Unit]
+Description=Back up the Diana database (pg_dump)
+Wants=postgresql.service
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# The postgres user can dump over the local socket without a password.
+User=postgres
+Group=postgres
+EnvironmentFile=-/etc/diana/backup.env
+ExecStart=/opt/diana/deploy/backup/diana-backup.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Create it first: install -d -o postgres -g postgres -m 700 /var/backups/diana
+ReadWritePaths=/var/backups/diana

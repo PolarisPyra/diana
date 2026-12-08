@@ -1,0 +1,177 @@
+package config
+
+import (
+	"path/filepath"
+
+	"github.com/PolarisPyra/diana/internal/logging"
+)
+
+// Core mirrors core/config.py CoreConfig. Field accessors keep the Python
+// names and defaults.
+type Core struct {
+	T        *Tree
+	Server   ServerConfig
+	Title    TitleConfig
+	Database DatabaseConfig
+	Frontend FrontendConfig
+	Allnet   AllnetConfig
+	Billing  BillingConfig
+	Aimedb   AimedbConfig
+	Chimedb  ChimedbConfig
+	Mucha    MuchaConfig
+}
+
+// LoadCore reads <dir>/core.yaml.
+func LoadCore(dir string) (*Core, error) {
+	t, err := Load("core", filepath.Join(dir, "core.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	return NewCore(t), nil
+}
+
+// NewCore wraps a tree.
+func NewCore(t *Tree) *Core {
+	return &Core{T: t, Server: ServerConfig{t}, Title: TitleConfig{t}, Database: DatabaseConfig{t},
+		Frontend: FrontendConfig{t}, Allnet: AllnetConfig{t}, Billing: BillingConfig{t},
+		Aimedb: AimedbConfig{t}, Chimedb: ChimedbConfig{t}, Mucha: MuchaConfig{t}}
+}
+
+type ServerConfig struct{ t *Tree }
+
+func (c ServerConfig) ListenAddress() string { return c.t.Str("127.0.0.1", "server", "listen_address") }
+func (c ServerConfig) Hostname() string      { return c.t.Str("localhost", "server", "hostname") }
+func (c ServerConfig) Port() int             { return c.t.Int(80, "server", "port") }
+func (c ServerConfig) SSLKey() string        { return c.t.Str("cert/title.key", "server", "ssl_key") }
+func (c ServerConfig) SSLCert() string       { return c.t.Str("cert/title.pem", "server", "ssl_cert") }
+func (c ServerConfig) AllowUserRegistration() bool {
+	return c.t.Bool(true, "server", "allow_user_registration")
+}
+func (c ServerConfig) AllowUnregisteredSerials() bool {
+	return c.t.Bool(true, "server", "allow_unregistered_serials")
+}
+func (c ServerConfig) Name() string           { return c.t.Str("Diana", "server", "name") }
+func (c ServerConfig) IsDevelop() bool        { return c.t.Bool(true, "server", "is_develop") }
+func (c ServerConfig) IsUsingProxy() bool     { return c.t.Bool(false, "server", "is_using_proxy") }
+func (c ServerConfig) ProxyPort() int         { return c.t.Int(0, "server", "proxy_port") }
+func (c ServerConfig) ProxyPortSSL() int      { return c.t.Int(0, "server", "proxy_port_ssl") }
+func (c ServerConfig) LogDir() string         { return c.t.Str("logs", "server", "log_dir") }
+func (c ServerConfig) CheckArcadeIP() bool    { return c.t.Bool(false, "server", "check_arcade_ip") }
+func (c ServerConfig) StrictIPChecking() bool { return c.t.Bool(false, "server", "strict_ip_checking") }
+
+type TitleConfig struct{ t *Tree }
+
+func (c TitleConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "title", "loglevel"))
+}
+func (c TitleConfig) RebootStartTime() string { return c.t.Str("", "title", "reboot_start_time") }
+func (c TitleConfig) RebootEndTime() string   { return c.t.Str("", "title", "reboot_end_time") }
+
+// DatabaseConfig keeps the Python keys. protocol/port defaults are changed
+// for Postgres: port 5432 unless set; a 3306 port in an old config is
+// treated as "not migrated yet" and replaced with 5432.
+type DatabaseConfig struct{ t *Tree }
+
+func (c DatabaseConfig) Host() string     { return c.t.Str("localhost", "database", "host") }
+func (c DatabaseConfig) Username() string { return c.t.Str("aime", "database", "username") }
+func (c DatabaseConfig) Password() string { return c.t.Str("aime", "database", "password") }
+func (c DatabaseConfig) Name() string     { return c.t.Str("aime", "database", "name") }
+func (c DatabaseConfig) Port() int {
+	p := c.t.Int(5432, "database", "port")
+	if p == 3306 && c.Protocol() != "postgres" {
+		return 5432
+	}
+	return p
+}
+func (c DatabaseConfig) Protocol() string { return c.t.Str("postgres", "database", "protocol") }
+func (c DatabaseConfig) SSLEnabled() bool { return c.t.Bool(false, "database", "ssl_enabled") }
+func (c DatabaseConfig) SSLMode() string {
+	if m := c.t.Str("", "database", "ssl_mode"); m != "" {
+		return m
+	}
+	if c.SSLEnabled() {
+		return "require"
+	}
+	return "disable"
+}
+func (c DatabaseConfig) MaxConns() int { return c.t.Int(8, "database", "max_connections") }
+func (c DatabaseConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "database", "loglevel"))
+}
+
+type FrontendConfig struct{ t *Tree }
+
+func (c FrontendConfig) Enable() bool   { return c.t.Bool(false, "frontend", "enable") }
+func (c FrontendConfig) Port() int      { return c.t.Int(8080, "frontend", "port") }
+func (c FrontendConfig) Secret() string { return c.t.Str("", "frontend", "secret") }
+
+type AllnetConfig struct{ t *Tree }
+
+func (c AllnetConfig) Standalone() bool { return c.t.Bool(false, "allnet", "standalone") }
+func (c AllnetConfig) Port() int        { return c.t.Int(80, "allnet", "port") }
+func (c AllnetConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "allnet", "loglevel"))
+}
+func (c AllnetConfig) AllowOnlineUpdates() bool {
+	return c.t.Bool(false, "allnet", "allow_online_updates")
+}
+func (c AllnetConfig) UpdateCfgFolder() string { return c.t.Str("", "allnet", "update_cfg_folder") }
+func (c AllnetConfig) SaveBilling() bool       { return c.t.Bool(false, "allnet", "save_billing") }
+func (c AllnetConfig) AllnetLiteKeys() map[string]any {
+	return c.t.Map("allnet", "allnet_lite_keys")
+}
+
+type BillingConfig struct{ t *Tree }
+
+func (c BillingConfig) Standalone() bool { return c.t.Bool(true, "billing", "standalone") }
+func (c BillingConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "billing", "loglevel"))
+}
+func (c BillingConfig) Port() int       { return c.t.Int(8443, "billing", "port") }
+func (c BillingConfig) SSLKey() string  { return c.t.Str("cert/server.key", "billing", "ssl_key") }
+func (c BillingConfig) SSLCert() string { return c.t.Str("cert/server.pem", "billing", "ssl_cert") }
+func (c BillingConfig) SigningKey() string {
+	return c.t.Str("cert/billing.key", "billing", "signing_key")
+}
+
+type AimedbConfig struct{ t *Tree }
+
+func (c AimedbConfig) Enable() bool          { return c.t.Bool(true, "aimedb", "enable") }
+func (c AimedbConfig) ListenAddress() string { return c.t.Str("", "aimedb", "listen_address") }
+func (c AimedbConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "aimedb", "loglevel"))
+}
+func (c AimedbConfig) Port() int              { return c.t.Int(22345, "aimedb", "port") }
+func (c AimedbConfig) Key() string            { return c.t.Str("", "aimedb", "key") }
+func (c AimedbConfig) IDSecret() string       { return c.t.Str("", "aimedb", "id_secret") }
+func (c AimedbConfig) IDLifetimeSeconds() int { return c.t.Int(86400, "aimedb", "id_lifetime_seconds") }
+
+type ChimedbConfig struct{ t *Tree }
+
+func (c ChimedbConfig) Enable() bool { return c.t.Bool(true, "chimedb", "enable") }
+func (c ChimedbConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "chimedb", "loglevel"))
+}
+func (c ChimedbConfig) Key() string { return c.t.Str("", "chimedb", "key") }
+
+type MuchaConfig struct{ t *Tree }
+
+func (c MuchaConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "mucha", "loglevel"))
+}
+
+// TitlePort is Utils.get_title_port.
+func (c *Core) TitlePort() int {
+	if c.Server.IsUsingProxy() && c.Server.ProxyPort() != 0 {
+		return c.Server.ProxyPort()
+	}
+	return c.Server.Port()
+}
+
+// TitlePortSSL is Utils.get_title_port_ssl.
+func (c *Core) TitlePortSSL() int {
+	if c.Server.IsUsingProxy() && c.Server.ProxyPortSSL() != 0 {
+		return c.Server.ProxyPortSSL()
+	}
+	return 443
+}
