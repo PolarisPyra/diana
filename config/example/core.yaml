@@ -74,3 +74,20 @@ chimedb:
 
 mucha:
   loglevel: "info"
+
+# Diana only: where diana-read uploads the images it extracts (FTP or
+# explicit FTPS, e.g. a Bunny storage zone). Files that already exist on
+# the server are skipped. paths maps a title to its remote folder; a title
+# without a path is not uploaded. diana-read --no-cdn skips the upload,
+# --cdn-dry-run only reports what would be uploaded.
+cdn:
+  enable: False
+  host: ""          # e.g. ny.storage.bunnycdn.com
+  port: 21
+  username: ""      # Bunny: the storage zone name
+  password: ""      # Bunny: the storage zone password
+  tls: True         # explicit FTP over TLS (AUTH TLS)
+  paths:
+    chuni: ""       # e.g. /myzone/client/assets/chunithm (Bunny paths start with the zone name)
+    ongeki: ""
+    mai2: ""

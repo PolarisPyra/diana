@@ -33,8 +33,8 @@ import (
 // HoneypotHeaderName is HONEYPOT_HEADER_NAME.
 const HoneypotHeaderName = "X-Cozynet-Version"
 
-// PublicDataVersion is PUBLIC_DATA_VERSION: CHUNITHM MATE is publicly supported.
-const PublicDataVersion = 254
+// PublicDataVersion is PUBLIC_DATA_VERSION: CHUNITHM MATE PLUS is publicly supported.
+const PublicDataVersion = 259
 
 func init() {
 	title.Register(title.Module{
@@ -85,6 +85,7 @@ var versionToInternalVersion = map[string][]versionRange{
 		{240, 245, chuniconst.VerChunithmXVerse},
 		{245, 250, chuniconst.VerChunithmXVerseX},
 		{250, 255, chuniconst.VerChunithmMate},
+		{255, 260, chuniconst.VerChunithmMatePlus},
 	},
 	chuniconst.GameCodeInt: {
 		{100, 105, chuniconst.VerChunithmCrystalPlus}, // SUPERSTAR
@@ -144,6 +145,7 @@ var knownIterCounts = map[string]int{
 	"18": 14, "18_int": 96,
 	"19": 49,
 	"20": 41,
+	"21": 94,
 }
 
 // ChuniServlet is index.py ChuniServlet.
@@ -210,7 +212,7 @@ func (s *ChuniServlet) buildHashTable() {
 			continue
 		}
 		versionIdx, err := strconv.Atoi(strings.Split(version, "_")[0])
-		if err != nil || versionIdx < 0 || versionIdx > chuniconst.VerChunithmMate {
+		if err != nil || versionIdx < 0 || versionIdx > chuniconst.VerChunithmMatePlus {
 			s.Logger.Errorf("Invalid crypto key version %s", version)
 			continue
 		}

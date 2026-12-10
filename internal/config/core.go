@@ -19,6 +19,7 @@ type Core struct {
 	Aimedb   AimedbConfig
 	Chimedb  ChimedbConfig
 	Mucha    MuchaConfig
+	Cdn      CdnConfig
 }
 
 // LoadCore reads <dir>/core.yaml.
@@ -34,8 +35,25 @@ func LoadCore(dir string) (*Core, error) {
 func NewCore(t *Tree) *Core {
 	return &Core{T: t, Server: ServerConfig{t}, Title: TitleConfig{t}, Database: DatabaseConfig{t},
 		Frontend: FrontendConfig{t}, Allnet: AllnetConfig{t}, Billing: BillingConfig{t},
-		Aimedb: AimedbConfig{t}, Chimedb: ChimedbConfig{t}, Mucha: MuchaConfig{t}}
+		Aimedb: AimedbConfig{t}, Chimedb: ChimedbConfig{t}, Mucha: MuchaConfig{t}, Cdn: CdnConfig{t}}
 }
+
+// CdnConfig is the FTP storage diana-read uploads extracted images to
+// (Diana only; Python has no such section).
+type CdnConfig struct{ t *Tree }
+
+func (c CdnConfig) Enable() bool     { return c.t.Bool(false, "cdn", "enable") }
+func (c CdnConfig) Host() string     { return c.t.Str("", "cdn", "host") }
+func (c CdnConfig) Port() int        { return c.t.Int(21, "cdn", "port") }
+func (c CdnConfig) Username() string { return c.t.Str("", "cdn", "username") }
+func (c CdnConfig) Password() string { return c.t.Str("", "cdn", "password") }
+
+// TLS is explicit FTPS (AUTH TLS); on by default, as in FileZilla.
+func (c CdnConfig) TLS() bool { return c.t.Bool(true, "cdn", "tls") }
+
+// Path is the remote folder for a title module's images (chuni, ongeki,
+// mai2); empty means that title is not uploaded.
+func (c CdnConfig) Path(module string) string { return c.t.Str("", "cdn", "paths", module) }
 
 type ServerConfig struct{ t *Tree }
 

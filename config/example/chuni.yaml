@@ -51,6 +51,15 @@ version:
   18:
     rom: 2.40.00
     data: 2.40.00
+  19:
+    rom: 2.45.00
+    data: 2.45.00
+  20:
+    rom: 2.50.00
+    data: 2.50.00
+  21:
+    rom: 2.55.00
+    data: 2.55.00
 
 crypto:
   encrypted_only: False

@@ -332,3 +332,32 @@ func (i *ItemData) PutMate(ctx context.Context, userID int64, version int64, mat
 	vals := jsonx.O("user", userID, "version", version, "mateId", mateID).Update(update)
 	return i.DB.Upsert(ctx, "chuni_item_mate", vals, update)
 }
+
+// GetLoginChallenges returns the user's CHUNITHM MATE PLUS login challenge
+// progress for a version.
+func (i *ItemData) GetLoginChallenges(ctx context.Context, userID, version int64) []db.Row {
+	return i.DB.All(ctx, `SELECT * FROM chuni_item_login_challenge WHERE "user" = $1 AND version = $2 ORDER BY "challengeId" ASC`, userID, version)
+}
+
+// PutLoginChallenge upserts one userLoginChallengeList entry. A missing or
+// non-integer challengeId is rejected without a query.
+func (i *ItemData) PutLoginChallenge(ctx context.Context, userID, version int64, data *jsonx.Obj) (int64, bool) {
+	if _, ok := jsonx.IntOK(data.Get("challengeId")); !ok {
+		i.Log.Errorf("put_login_challenge: invalid challengeId %v for user %d", data.Get("challengeId"), userID)
+		return 0, false
+	}
+	update := jsonx.New()
+	data.Range(func(k string, v any) bool {
+		if k != "user" && k != "version" && k != "id" {
+			update.Set(k, v)
+		}
+		return true
+	})
+	vals := jsonx.O("user", userID, "version", version).Update(update)
+	id, ok := i.DB.Upsert(ctx, "chuni_item_login_challenge", vals, update)
+	if !ok {
+		i.Log.Errorf("Failed to put login challenge data for user %d", userID)
+		return 0, false
+	}
+	return id, true
+}

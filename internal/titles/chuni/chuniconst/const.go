@@ -54,6 +54,7 @@ const (
 	VerChunithmXVerse       = 18
 	VerChunithmXVerseX      = 19
 	VerChunithmMate         = 20
+	VerChunithmMatePlus     = 21
 )
 
 // VersionNames is ChuniConstants.VERSION_NAMES.
@@ -79,6 +80,7 @@ var VersionNames = []string{
 	"CHUNITHM X-VERSE",
 	"CHUNITHM X-VERSE-X",
 	"CHUNITHM MATE",
+	"CHUNITHM MATE PLUS",
 }
 
 // ScoreRankInterval is one (min score, rank) tuple of the SCORE_RANK_INTERVALS lists.

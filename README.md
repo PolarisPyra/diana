@@ -93,6 +93,46 @@ Same flags as Python's `read.py`:
 
 `data/cm/MU3` holds the two CSV files the Card Maker reader needs for O.N.G.E.K.I. gachas.
 
+Without `--config`, diana-read uses `./config` when it holds a `core.yaml` (a server
+install or this repository) and otherwise the per-user config folder:
+`$XDG_CONFIG_HOME/diana` (normally `~/.config/diana`), `%AppData%\diana` on Windows, or
+`~/Library/Application Support/diana` on macOS. With the per-user config, the extracted
+images (`titles/`) and `logs/` go to the per-user data folder: `$XDG_DATA_HOME/diana`
+(normally `~/.local/share/diana`), `%LocalAppData%\diana` on Windows, or the same macOS
+folder. `--workdir` picks a different folder for them.
+
+To import from your own machine into a server's database, add `--ssh <host>`. diana-read
+starts `ssh -N -L` to that host (aliases and keys from `~/.ssh/config` work), points
+the database connection at the tunnel and closes it when the import ends. `--ssh-db`
+is the database address as seen from the host (default `127.0.0.1:5432`). The ssh
+server must allow forwarding to it, for example in `/etc/ssh/sshd_config.d/`:
+
+    Match User <you>
+        AllowTcpForwarding local
+        PermitOpen 127.0.0.1:5432
+
+The `--config` folder needs the server's `core.yaml` (its host and port are replaced by
+the tunnel's) and the game's yaml. For CHUNITHM, O.N.G.E.K.I. and maimai DX the
+importer stops when the game's yaml is missing, because without `read.asset_hmac_key`
+the image names would not be hashed and would not match earlier imports
+(`--allow-plain-names` imports anyway). `--assets-to <dest>` copies the extracted
+`titles/` folder into `dest` with rsync after a successful import.
+
+    bin/diana-read --ssh myserver --game SDHD --version 21 \
+      --binfolder "/path/to/App/data" --optfolder "/path/to/options"
+
+To upload the extracted images to a CDN after the import, fill in the `cdn:` section of
+`core.yaml` (host, port, username, password, `tls`, and a remote folder per game under
+`paths`) and set `enable: True`. The upload uses FTP, over explicit TLS unless `tls: False`. It
+lists each remote folder once and only uploads files that are not already there, so
+existing files are never overwritten and an interrupted upload can be run again. Flags:
+`--no-cdn` skips the upload, `--cdn-dry-run` shows what would be uploaded without
+uploading anything, and `--cdn-only` uploads the images already in `titles/` without
+importing (only `--game` is needed). `DIANA_FTP_DEBUG=1` prints the FTP dialogue, with
+the password masked.
+
+    bin/diana-read --game SDHD --cdn-only --cdn-dry-run
+
 Like the Python reader, the importer extracts the games' images to `titles/<game>/img/`
 under the working directory and records their file names in the static tables:
 

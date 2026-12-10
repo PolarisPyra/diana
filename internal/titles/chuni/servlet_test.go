@@ -43,6 +43,7 @@ crypto:
     "11": ["%[1]s", "%[2]s", "%[3]s"]
     "13": ["%[1]s", "%[2]s", "%[3]s", 70]
     "13_int": ["%[1]s", "%[2]s", "%[3]s"]
+    "21": ["%[1]s", "%[2]s", "%[3]s", 77]
 version:
   11: {rom: "2.00.00", data: "data-11"}
   12: {rom: "2.05.00", data: "data-12"}
@@ -54,6 +55,7 @@ version:
   18: {rom: "2.35.00", data: "data-18"}
   19: {rom: "2.45.00", data: "data-19"}
   20: {rom: "2.50.00", data: "data-20"}
+  21: {rom: "2.55.00", data: "data-21"}
 `, testKey, testIV, testSalt)
 
 // testDB opens DIANA_TEST_PG (a migrated scratch database), e.g.
@@ -179,7 +181,11 @@ func TestEndpointHashes(t *testing.T) {
 	check("13", pyHashes[4].hash, "GetUserDataApi")
 	check("13_int", pyHashes[5].hash, "GetUserPreviewApiC3Exp")
 	check("13_int", pyHashes[6].hash, "GetGameSettingApiC3Exp")
-	if len(s.HashTable) != 3 {
+	// MATE PLUS (21): the hash table is built and covers the 2.55 endpoints.
+	for _, name := range []string{"GetUserLoginChallengeApi", "GetMatchingCrowdedApi", "UpsertClientUploadApi", "GetUserMateApi", "GameLoginApi"} {
+		check("21", HashEndpoint(name, salt, 77), name)
+	}
+	if len(s.HashTable) != 4 {
 		t.Errorf("hash tables: %d", len(s.HashTable))
 	}
 	// SUN has 73 handlers in Python (UpsertClientDevelop etc. included).
@@ -316,7 +322,9 @@ func TestVersionRouting(t *testing.T) {
 		{"SDHD", 240, chuniconst.VerChunithmXVerse},
 		{"SDHD", 245, chuniconst.VerChunithmXVerseX},
 		{"SDHD", 250, chuniconst.VerChunithmMate},
-		{"SDHD", 255, chuniconst.VerChunithmVerse},
+		{"SDHD", 255, chuniconst.VerChunithmMatePlus},
+		{"SDHD", 259, chuniconst.VerChunithmMatePlus},
+		{"SDHD", 260, chuniconst.VerChunithmVerse},
 		{"SDGS", 100, chuniconst.VerChunithmCrystalPlus},
 		{"SDGS", 105, chuniconst.VerChunithmParadise},
 		{"SDGS", 110, chuniconst.VerChunithmNew},
@@ -344,6 +352,7 @@ func TestVersionRouting(t *testing.T) {
 		chuniconst.VerChunithmXVerse:       "*chuni.ChuniXVerse",
 		chuniconst.VerChunithmXVerseX:      "*chuni.ChuniXVerseX",
 		chuniconst.VerChunithmMate:         "*chuni.ChuniMate",
+		chuniconst.VerChunithmMatePlus:     "*chuni.ChuniMatePlus",
 		chuniconst.VerChunithmAmazon:       "*chuni.ChuniAmazon",
 		chuniconst.VerChunithmNewPlus:      "*chuni.ChuniNewPlus",
 		chuniconst.VerChunithmSunPlus:      "*chuni.ChuniSunPlus",
@@ -408,7 +417,7 @@ func TestVersionRoutingNew(t *testing.T) {
 		{"SDHD", 200, "data-11"}, {"SDHD", 207, "data-12"}, {"SDHD", 210, "data-13"},
 		{"SDHD", 215, "data-14"}, {"SDHD", 220, "data-15"}, {"SDHD", 225, "data-16"},
 		{"SDHD", 230, "data-17"}, {"SDHD", 240, "data-18"}, {"SDHD", 245, "data-19"},
-		{"SDHD", 250, "data-20"}, {"SDHD", 290, "data-17"},
+		{"SDHD", 250, "data-20"}, {"SDHD", 255, "data-21"}, {"SDHD", 290, "data-17"},
 		{"SDGS", 115, "data-12"}, {"SDGS", 150, "data-18"},
 	} {
 		ep := "GetGameSettingApi"
@@ -650,5 +659,49 @@ func TestHandlerCoverage(t *testing.T) {
 		if strings.HasPrefix(fmt.Sprintf("%T", s.NewVersion(i)), "*chuni.") == false {
 			t.Errorf("v%d: %T", i, s.NewVersion(i))
 		}
+	}
+}
+
+// TestMatePlusLoginChallenge round-trips userLoginChallengeList through
+// UpsertUserAllApi and GetUserLoginChallengeApi on MATE PLUS (SDHD 255).
+func TestMatePlusLoginChallenge(t *testing.T) {
+	data := testDB(t)
+	ctx := context.Background()
+	const name = "chuni_mateplus_test"
+	data.DB.Run(ctx, `DELETE FROM aime_user WHERE username = $1`, name)
+	uid, ok := data.DB.Insert(ctx, "aime_user", jsonx.O("username", name))
+	if !ok || uid == 0 {
+		t.Fatalf("create user: %v %v", uid, ok)
+	}
+	t.Cleanup(func() { data.DB.Run(ctx, `DELETE FROM aime_user WHERE id = $1`, uid) })
+
+	_, h := newTestServlet(t, data)
+	base := "/SDHD/255/A69E01A8888/ChuniServlet/"
+
+	o := decodeObj(t, post(t, h, base+"GetUserLoginChallengeApi", jsonx.O("userId", uid)))
+	if o.Int("length") != 0 {
+		t.Errorf("new user login challenges: %v", o)
+	}
+	for _, list := range [][]any{
+		{jsonx.O("challengeId", "20092", "status", "1", "count", "1", "exLoopCount", "0", "lastUpdateDate", "2026-12-01 10:00:00", "isValid", "true"),
+			jsonx.O("challengeId", "20093", "status", "0", "exLoopCount", "0")},
+		{jsonx.O("challengeId", "20092", "status", "2", "count", "7", "exLoopCount", "3", "lastUpdateDate", "2026-12-08 12:34:56", "isValid", "false")},
+	} {
+		upsert := jsonx.O("userId", uid, "upsertUserAll", jsonx.O("userLoginChallengeList", list))
+		if got := post(t, h, base+"UpsertUserAllApi", upsert); got != `{"returnCode": "1"}` {
+			t.Fatalf("UpsertUserAllApi: %s", got)
+		}
+	}
+	got := post(t, h, base+"GetUserLoginChallengeApi", jsonx.O("userId", uid))
+	want := fmt.Sprintf(`{"userId": %d, "length": 2, "userLoginChallengeList": [{"challengeId": 20092, "status": 2, "count": 7, "exLoopCount": 3, "lastUpdateDate": "2026-12-08 12:34:56", "isValid": false}, {"challengeId": 20093, "status": 0, "count": 0, "exLoopCount": 0, "lastUpdateDate": "2000-01-01 00:00:00", "isValid": true}]}`, uid)
+	if got != want {
+		t.Errorf("GetUserLoginChallengeApi:\n got %s\nwant %s", got, want)
+	}
+
+	if got := post(t, h, base+"GetMatchingCrowdedApi", jsonx.O()); got != `{"crowdedLevel": 0}` {
+		t.Errorf("GetMatchingCrowdedApi: %s", got)
+	}
+	if got := post(t, h, base+"UpsertClientUploadApi", jsonx.O("clientUpload", jsonx.O())); got != `{"returnCode": "1"}` {
+		t.Errorf("UpsertClientUploadApi: %s", got)
 	}
 }

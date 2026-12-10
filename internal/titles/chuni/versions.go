@@ -57,6 +57,8 @@ func newVersion(internalVer int, core *config.Core, gameCfg *ChuniConfig, data *
 		return NewChuniXVerseX(core, gameCfg, data, logger)
 	case chuniconst.VerChunithmMate:
 		return NewChuniMate(core, gameCfg, data, logger)
+	case chuniconst.VerChunithmMatePlus:
+		return NewChuniMatePlus(core, gameCfg, data, logger)
 	}
 	return nil
 }
