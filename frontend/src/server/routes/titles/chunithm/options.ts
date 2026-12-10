@@ -1,12 +1,12 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { DB } from "@/app/shared/types"
+import type { ResultHeader, Row } from "@/server/db"
 
 const ChunithmOptionsRoutes = new Hono()
 	.get("/", async c => {
@@ -14,8 +14,8 @@ const ChunithmOptionsRoutes = new Hono()
 			const userId = c.payload.userId
 			if (!userId) throw new HTTPException(403)
 
-			const [rows] = await db.execute<(DB.ChuniProfileOption & RowDataPacket)[]>(
-				"SELECT * FROM chuni_profile_option WHERE user = ?",
+			const [rows] = await db.execute<(DB.ChuniProfileOption & Row)[]>(
+				`SELECT * FROM chuni_profile_option WHERE "user" = ?`,
 				[userId]
 			)
 
@@ -127,23 +127,23 @@ const ChunithmOptionsRoutes = new Hono()
 				const options = c.req.valid("json")
 
 				// Check if user has existing options
-				const [existing] = await db.execute<RowDataPacket[]>("SELECT id FROM chuni_profile_option WHERE user = ?", [
+				const [existing] = await db.execute<Row[]>(`SELECT id FROM chuni_profile_option WHERE "user" = ?`, [
 					userId
 				])
 
 				if (existing.length > 0) {
 					// Update existing record, keeping fields that were not provided
-					const [result] = await db.execute<ResultSetHeader>(
+					const [result] = await db.execute<ResultHeader>(
 						`UPDATE chuni_profile_option SET
-							speed = COALESCE(?, speed), speed_120 = COALESCE(?, speed_120), mirrorFumen = COALESCE(?, mirrorFumen), trackSkip = COALESCE(?, trackSkip),
-							judgeTimingOffset = COALESCE(?, judgeTimingOffset), judgeTimingOffset_120 = COALESCE(?, judgeTimingOffset_120), playTimingOffset = COALESCE(?, playTimingOffset), playTimingOffset_120 = COALESCE(?, playTimingOffset_120),
-							matching = COALESCE(?, matching), playerLevel = COALESCE(?, playerLevel), rating = COALESCE(?, rating), categoryDetail = COALESCE(?, categoryDetail),
-							guideSound = COALESCE(?, guideSound), successTapTimbre = COALESCE(?, successTapTimbre), successTap = COALESCE(?, successTap), successExTap = COALESCE(?, successExTap),
-							successSlideHold = COALESCE(?, successSlideHold), successAir = COALESCE(?, successAir), successFlick = COALESCE(?, successFlick), successSkill = COALESCE(?, successSkill),
-							judgeAppendSe = COALESCE(?, judgeAppendSe), judgePos = COALESCE(?, judgePos), judgeCritical = COALESCE(?, judgeCritical), judgeJustice = COALESCE(?, judgeJustice),
-							judgeAttack = COALESCE(?, judgeAttack), guideLine = COALESCE(?, guideLine), fieldColor = COALESCE(?, fieldColor), fieldWallPosition = COALESCE(?, fieldWallPosition),
-							fieldWallPosition_120 = COALESCE(?, fieldWallPosition_120), bgInfo = COALESCE(?, bgInfo)
-							WHERE user = ?`,
+							speed = COALESCE(?, speed), speed_120 = COALESCE(?, speed_120), "mirrorFumen" = COALESCE(?, "mirrorFumen"), "trackSkip" = COALESCE(?, "trackSkip"),
+							"judgeTimingOffset" = COALESCE(?, "judgeTimingOffset"), "judgeTimingOffset_120" = COALESCE(?, "judgeTimingOffset_120"), "playTimingOffset" = COALESCE(?, "playTimingOffset"), "playTimingOffset_120" = COALESCE(?, "playTimingOffset_120"),
+							matching = COALESCE(?, matching), "playerLevel" = COALESCE(?, "playerLevel"), rating = COALESCE(?, rating), "categoryDetail" = COALESCE(?, "categoryDetail"),
+							"guideSound" = COALESCE(?, "guideSound"), "successTapTimbre" = COALESCE(?, "successTapTimbre"), "successTap" = COALESCE(?, "successTap"), "successExTap" = COALESCE(?, "successExTap"),
+							"successSlideHold" = COALESCE(?, "successSlideHold"), "successAir" = COALESCE(?, "successAir"), "successFlick" = COALESCE(?, "successFlick"), "successSkill" = COALESCE(?, "successSkill"),
+							"judgeAppendSe" = COALESCE(?, "judgeAppendSe"), "judgePos" = COALESCE(?, "judgePos"), "judgeCritical" = COALESCE(?, "judgeCritical"), "judgeJustice" = COALESCE(?, "judgeJustice"),
+							"judgeAttack" = COALESCE(?, "judgeAttack"), "guideLine" = COALESCE(?, "guideLine"), "fieldColor" = COALESCE(?, "fieldColor"), "fieldWallPosition" = COALESCE(?, "fieldWallPosition"),
+							"fieldWallPosition_120" = COALESCE(?, "fieldWallPosition_120"), "bgInfo" = COALESCE(?, "bgInfo")
+							WHERE "user" = ?`,
 						[
 							options.speed ?? null,
 							options.speed_120 ?? null,
@@ -181,16 +181,16 @@ const ChunithmOptionsRoutes = new Hono()
 					return c.json(result)
 				} else {
 					// Insert new record
-					const [result] = await db.execute<ResultSetHeader>(
+					const [result] = await db.execute<ResultHeader>(
 						`INSERT INTO chuni_profile_option (
-							user, speed, speed_120, mirrorFumen, trackSkip,
-							judgeTimingOffset, judgeTimingOffset_120, playTimingOffset, playTimingOffset_120,
-							matching, playerLevel, rating, categoryDetail,
-							guideSound, successTapTimbre, successTap, successExTap,
-							successSlideHold, successAir, successFlick, successSkill,
-							judgeAppendSe, judgePos, judgeCritical, judgeJustice,
-							judgeAttack, guideLine, fieldColor, fieldWallPosition,
-							fieldWallPosition_120, bgInfo
+							"user", speed, speed_120, "mirrorFumen", "trackSkip",
+							"judgeTimingOffset", "judgeTimingOffset_120", "playTimingOffset", "playTimingOffset_120",
+							matching, "playerLevel", rating, "categoryDetail",
+							"guideSound", "successTapTimbre", "successTap", "successExTap",
+							"successSlideHold", "successAir", "successFlick", "successSkill",
+							"judgeAppendSe", "judgePos", "judgeCritical", "judgeJustice",
+							"judgeAttack", "guideLine", "fieldColor", "fieldWallPosition",
+							"fieldWallPosition_120", "bgInfo"
 						) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 						[
 							userId,

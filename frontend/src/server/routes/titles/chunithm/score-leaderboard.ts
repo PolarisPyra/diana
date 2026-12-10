@@ -1,11 +1,11 @@
 import { Hono } from "hono"
-import type { RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { DB } from "@/app/shared/types"
 import { db } from "@/server/db"
 import { validateParams, validateQuery } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Row } from "@/server/db"
 
 interface LeaderboardEntry {
 	userId: number
@@ -36,68 +36,68 @@ const ChunithmScoreLeaderboardRoutes = new Hono().get(
 			const queryParams = c.req.valid("query")
 			const limit = Math.min(queryParams.limit || 100, 500)
 
-			const [results] = await db.execute<(LeaderboardEntry & RowDataPacket)[]>(
+			const [results] = await db.execute<(LeaderboardEntry & Row)[]>(
 				`
 					SELECT
-						csb.user as userId,
+						csb."user" as "userId",
 						COALESCE(
 							(
-								SELECT cpd.userName
+								SELECT cpd."userName"
 								FROM chuni_profile_data cpd
-								WHERE cpd.user = csb.user
+								WHERE cpd."user" = csb."user"
 								ORDER BY cpd.version DESC
 								LIMIT 1
 							),
 							'Player'
 						) as username,
-						csb.scoreMax as score,
-						csb.scoreRank as rank,
-						csb.isFullCombo,
-						csb.isAllJustice,
+						csb."scoreMax" as score,
+						csb."scoreRank" as rank,
+						csb."isFullCombo",
+						csb."isAllJustice",
 						COALESCE(
 							(
-								SELECT MAX(csp.userPlayDate)
+								SELECT MAX(csp."userPlayDate")
 								FROM chuni_score_playlog csp
-								WHERE csp.user = csb.user
-									AND csp.musicId = csb.musicId
+								WHERE csp."user" = csb."user"
+									AND csp."musicId" = csb."musicId"
 									AND csp.level = csb.level
-									AND csp.score = csb.scoreMax
+									AND csp.score = csb."scoreMax"
 							),
 							(
-								SELECT MAX(cpd.lastPlayDate)
+								SELECT MAX(cpd."lastPlayDate")
 								FROM chuni_profile_data cpd
-								WHERE cpd.user = csb.user
+								WHERE cpd."user" = csb."user"
 							)
-						) as playDate
+						) as "playDate"
 					FROM chuni_score_best csb
-					WHERE csb.musicId = ?
+					WHERE csb."musicId" = ?
 						AND csb.level = ?
-						AND csb.scoreMax > 0
-					ORDER BY csb.scoreMax DESC
+						AND csb."scoreMax" > 0
+					ORDER BY csb."scoreMax" DESC
 					LIMIT ?
 				`,
 				[musicId, chartId, limit]
 			)
 
-			const [songInfo] = await db.execute<(DB.ChuniStaticMusic & RowDataPacket)[]>(
+			const [songInfo] = await db.execute<(DB.ChuniStaticMusic & Row)[]>(
 				`
 					SELECT
 						title,
 						artist,
-						jacketPath
+						"jacketPath"
 					FROM chuni_static_music
-					WHERE songId = ?
+					WHERE "songId" = ?
 					LIMIT 1
 				`,
 				[musicId]
 			)
 
-			const [chartInfo] = await db.execute<(DB.ChuniStaticMusic & RowDataPacket)[]>(
+			const [chartInfo] = await db.execute<(DB.ChuniStaticMusic & Row)[]>(
 				`
 					SELECT
 						level
 					FROM chuni_static_music
-					WHERE songId = ? AND chartId = ?
+					WHERE "songId" = ? AND "chartId" = ?
 					LIMIT 1
 				`,
 				[musicId, chartId]

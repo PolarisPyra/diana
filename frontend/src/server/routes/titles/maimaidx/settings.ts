@@ -1,6 +1,5 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
@@ -9,6 +8,7 @@ import { signAndSetCookie } from "@/server/utils/cookie"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { getUserGameVersions } from "@/server/utils/versions"
 import { DB, DaphnisUserOptionKey } from "@/app/shared/types"
+import type { ResultHeader, Row } from "@/server/db"
 
 const MaimaiDXSettings = new Hono()
 	.post(
@@ -29,11 +29,11 @@ const MaimaiDXSettings = new Hono()
 					throw new HTTPException(400, { message: "Missing Aime card id" })
 				}
 
-				const [result] = await conn.execute<ResultSetHeader>(
+				const [result] = await conn.execute<ResultHeader>(
 					`
 						UPDATE cozynet_user_option
 						SET value = ?
-						WHERE user = ? AND \`key\` = '${DaphnisUserOptionKey.MaimaiDXVersion}'
+						WHERE "user" = ? AND "key" = '${DaphnisUserOptionKey.MaimaiDXVersion}'
 					`,
 					[version, userId]
 				)
@@ -43,11 +43,11 @@ const MaimaiDXSettings = new Hono()
 				}
 
 				// Gotta update the cookie now that the version has changed
-				const [users] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>("SELECT * FROM aime_user WHERE id = ?", [
+				const [users] = await conn.execute<(DB.AimeUser & Row)[]>("SELECT * FROM aime_user WHERE id = ?", [
 					userId
 				])
 				const user = users[0]
-				const [cards] = await conn.execute<(DB.AimeCard & RowDataPacket)[]>(
+				const [cards] = await conn.execute<(DB.AimeCard & Row)[]>(
 					"SELECT * FROM aime_card WHERE access_code = ?",
 					[aimeCardId]
 				)
@@ -71,11 +71,11 @@ const MaimaiDXSettings = new Hono()
 	.get("versions", async c => {
 		try {
 			const userId = c.payload.userId
-			const [versions] = await db.execute<({ version: number } & RowDataPacket)[]>(
+			const [versions] = await db.execute<({ version: number } & Row)[]>(
 				`
 					SELECT DISTINCT version
 					FROM mai2_profile_detail
-					WHERE user = ?
+					WHERE "user" = ?
 					ORDER BY version DESC
 				`,
 				[userId]

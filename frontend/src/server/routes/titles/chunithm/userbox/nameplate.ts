@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface NameplateItem {
 	nameplateId: number
@@ -16,32 +16,32 @@ interface NameplateItem {
 }
 
 async function getCurrentNameplate(userId: number, version: number): Promise<NameplateItem[]> {
-	const [result] = await db.execute<(NameplateItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(NameplateItem & Row)[]>(
 		`
         SELECT
-            dsn.nameplateId,
-            dsn.imagePath,
+            dsn."nameplateId",
+            dsn."imagePath",
             dsn.name AS label,
             CASE
-                WHEN cii.user IS NULL THEN 1
+                WHEN cii."user" IS NULL THEN 1
                 ELSE 0
             END AS locked,
             1 as equipped
         FROM chuni_profile_data cpd
         JOIN cozynet_static_chuni_nameplate dsn
-            ON dsn.nameplateId = cpd.nameplateId
+            ON dsn."nameplateId" = cpd."nameplateId"
             AND dsn.version <= ?
         LEFT JOIN chuni_item_item cii
-            ON cii.itemId = dsn.nameplateId
-            AND cii.user = ?
-            AND cii.itemKind = 1
+            ON cii."itemId" = dsn."nameplateId"
+            AND cii."user" = ?
+            AND cii."itemKind" = 1
         LEFT JOIN chuni_static_opts cso
             ON dsn.opt = cso.id
         LEFT JOIN cozynet_web_permissions dwp
-            ON dwp.user = ?
-        WHERE cpd.user = ?
+            ON dwp."user" = ?
+        WHERE cpd."user" = ?
             AND cpd.version = ?
-            AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+            AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
         `,
 		[version, userId, userId, userId, version]
 	)
@@ -79,9 +79,9 @@ const routes = new Hono()
 				const { nameplateId } = c.req.valid("json")
 
 				// Verify user owns the nameplate
-				const [ownership] = await db.execute<RowDataPacket[]>(
+				const [ownership] = await db.execute<Row[]>(
 					`SELECT 1 FROM chuni_item_item
-                    WHERE user = ? AND itemId = ? AND itemKind = 1`,
+                    WHERE "user" = ? AND "itemId" = ? AND "itemKind" = 1`,
 					[userId, nameplateId]
 				)
 
@@ -92,10 +92,10 @@ const routes = new Hono()
 				}
 
 				// Update profile
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`UPDATE chuni_profile_data
-                    SET nameplateId = ?
-                    WHERE user = ? AND version = ?`,
+                    SET "nameplateId" = ?
+                    WHERE "user" = ? AND version = ?`,
 					[nameplateId, userId, version]
 				)
 
@@ -134,42 +134,42 @@ const routes = new Hono()
 
 				const query = `
                 SELECT
-                    dsn.nameplateId,
-                    dsn.imagePath,
+                    dsn."nameplateId",
+                    dsn."imagePath",
                     dsn.name AS label,
                     CASE
-                        WHEN cii.user IS NULL THEN 1
+                        WHEN cii."user" IS NULL THEN 1
                         ELSE 0
                     END AS locked,
                     CASE
-                        WHEN cpd.nameplateId = dsn.nameplateId
-                        AND cpd.user = ?
+                        WHEN cpd."nameplateId" = dsn."nameplateId"
+                        AND cpd."user" = ?
                         AND cpd.version = ? THEN 1
                         ELSE 0
                     END AS equipped,
                     COUNT(*) OVER() AS total_count
                 FROM cozynet_static_chuni_nameplate dsn
                 LEFT JOIN chuni_item_item cii
-                    ON cii.itemId = dsn.nameplateId
-                    AND cii.user = ?
-                    AND cii.itemKind = 1
+                    ON cii."itemId" = dsn."nameplateId"
+                    AND cii."user" = ?
+                    AND cii."itemKind" = 1
                 LEFT JOIN chuni_profile_data cpd
-                    ON cpd.nameplateId = dsn.nameplateId
-                    AND cpd.user = ?
+                    ON cpd."nameplateId" = dsn."nameplateId"
+                    AND cpd."user" = ?
                     AND cpd.version = ?
                 LEFT JOIN chuni_static_opts cso
                     ON dsn.opt = cso.id
                 LEFT JOIN cozynet_web_permissions dwp
-                    ON dwp.user = ?
+                    ON dwp."user" = ?
                 ${whereClause}
-                    AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+                    AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
                 ORDER BY
                     locked DESC,
-                    dsn.nameplateId DESC
+                    dsn."nameplateId" DESC
                 `
 
 				params.unshift(userId, version, userId, userId, version, userId)
-				const [items] = await db.execute<(NameplateItem & { total_count: number } & RowDataPacket)[]>(query, params)
+				const [items] = await db.execute<(NameplateItem & { total_count: number } & Row)[]>(query, params)
 				const totalCount = items.length > 0 ? items[0].total_count : 0
 
 				const result = {
@@ -192,10 +192,10 @@ const routes = new Hono()
 				const { nameplateId } = c.req.param()
 
 				// Add nameplate to user's inventory
-				await db.execute<ResultSetHeader>(
-					`INSERT IGNORE INTO chuni_item_item
-                    (user, itemId, itemKind, stock, isValid)
-                    VALUES (?, ?, 1, 1, 1)`,
+				await db.execute<ResultHeader>(
+					`INSERT INTO chuni_item_item
+                    ("user", "itemId", "itemKind", stock, "isValid")
+                    VALUES (?, ?, 1, 1, true) ON CONFLICT DO NOTHING`,
 					[userId, nameplateId]
 				)
 

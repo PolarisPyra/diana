@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 export enum AvatarSlot {
 	BACK = "back",
@@ -27,11 +27,11 @@ interface AvatarItem {
 const validAvatarItemId = z.number().gte(0).optional()
 
 async function getCurrentAvatarItems(userId: number, version: number): Promise<AvatarItem[]> {
-	const [result] = await db.execute<(AvatarItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(AvatarItem & Row)[]>(
 		`
 		SELECT
-		csa.avatarAccessoryId,
-		csa.texturePath       AS imagePath,
+		csa."avatarAccessoryId",
+		csa."texturePath"       AS "imagePath",
 		csa.name              AS label,
 		CASE csa.category
 			WHEN 1 THEN 'wear'
@@ -43,40 +43,40 @@ async function getCurrentAvatarItems(userId: number, version: number): Promise<A
 			WHEN 7 THEN 'back'
 		END               AS slot,
 		CASE
-			WHEN cii.user IS NULL THEN 1
+			WHEN cii."user" IS NULL THEN 1
 			ELSE 0
 		END AS locked
 		FROM chuni_static_avatar csa
 		JOIN (
-			SELECT avatarAccessoryId, MAX(version) AS version
+			SELECT "avatarAccessoryId", MAX(version) AS version
 			FROM chuni_static_avatar
 			WHERE version <= ?
-			GROUP BY avatarAccessoryId
+			GROUP BY "avatarAccessoryId"
 		) latest
-			ON latest.avatarAccessoryId = csa.avatarAccessoryId
+			ON latest."avatarAccessoryId" = csa."avatarAccessoryId"
 			AND latest.version = csa.version
 		LEFT JOIN chuni_item_item cii
-			ON cii.itemId = csa.avatarAccessoryId
-		AND cii.user = ?
-		AND cii.itemKind = 11
+			ON cii."itemId" = csa."avatarAccessoryId"
+		AND cii."user" = ?
+		AND cii."itemKind" = 11
 		JOIN chuni_profile_data cpd
-			ON cpd.user = ?
+			ON cpd."user" = ?
 		AND cpd.version = ?
 		LEFT JOIN chuni_static_opts cso
 			ON csa.opt = cso.id
 		LEFT JOIN cozynet_web_permissions dwp
-			ON dwp.user = ?
+			ON dwp."user" = ?
 		WHERE csa.version <= ?
 AND (
-    (csa.category = 1 AND csa.avatarAccessoryId = cpd.avatarWear) OR
-    (csa.category = 2 AND csa.avatarAccessoryId = cpd.avatarHead) OR
-    (csa.category = 3 AND csa.avatarAccessoryId = cpd.avatarFace) OR
-    (csa.category = 4 AND csa.avatarAccessoryId = cpd.avatarSkin) OR
-    (csa.category = 5 AND csa.avatarAccessoryId = cpd.avatarItem) OR
-    (csa.category = 6 AND csa.avatarAccessoryId = cpd.avatarFront) OR
-    (csa.category = 7 AND csa.avatarAccessoryId = cpd.avatarBack)
+    (csa.category = 1 AND csa."avatarAccessoryId" = cpd."avatarWear") OR
+    (csa.category = 2 AND csa."avatarAccessoryId" = cpd."avatarHead") OR
+    (csa.category = 3 AND csa."avatarAccessoryId" = cpd."avatarFace") OR
+    (csa.category = 4 AND csa."avatarAccessoryId" = cpd."avatarSkin") OR
+    (csa.category = 5 AND csa."avatarAccessoryId" = cpd."avatarItem") OR
+    (csa.category = 6 AND csa."avatarAccessoryId" = cpd."avatarFront") OR
+    (csa.category = 7 AND csa."avatarAccessoryId" = cpd."avatarBack")
 )
-AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
 		ORDER BY csa.category
       	`,
 		[version, userId, userId, version, userId, version]
@@ -125,19 +125,19 @@ const routes = new Hono()
 				}
 
 				const placeholders = itemIds.map(() => "?").join(",")
-				const [items] = await db.execute<(AvatarItem & RowDataPacket)[]>(
+				const [items] = await db.execute<(AvatarItem & Row)[]>(
 					`
-					SELECT csa.avatarAccessoryId as avatarAcessoryId
+					SELECT csa."avatarAccessoryId" as "avatarAcessoryId"
 					FROM chuni_static_avatar csa
 					JOIN (
-						SELECT avatarAccessoryId, MAX(version) AS version
+						SELECT "avatarAccessoryId", MAX(version) AS version
 						FROM chuni_static_avatar
 						WHERE version <= ?
-						GROUP BY avatarAccessoryId
+						GROUP BY "avatarAccessoryId"
 					) latest
-						ON latest.avatarAccessoryId = csa.avatarAccessoryId
+						ON latest."avatarAccessoryId" = csa."avatarAccessoryId"
 						AND latest.version = csa.version
-					WHERE csa.avatarAccessoryId IN (${placeholders})
+					WHERE csa."avatarAccessoryId" IN (${placeholders})
 					  AND csa.version <= ?
 				`,
 					[version, ...itemIds, version]
@@ -148,18 +148,18 @@ const routes = new Hono()
 					})
 				}
 
-				const [result] = await db.execute<ResultSetHeader>(
+				const [result] = await db.execute<ResultHeader>(
 					`
 					UPDATE chuni_profile_data
 					SET
-						avatarBack = COALESCE(?, avatarBack),
-						avatarFace = COALESCE(?, avatarFace),
-						avatarFront = COALESCE(?, avatarFront),
-						avatarHead = COALESCE(?, avatarHead),
-						avatarItem = COALESCE(?, avatarItem),
-						avatarSkin = COALESCE(?, avatarSkin),
-						avatarWear = COALESCE(?, avatarWear)
-					WHERE user = ?
+						"avatarBack" = COALESCE(?, "avatarBack"),
+						"avatarFace" = COALESCE(?, "avatarFace"),
+						"avatarFront" = COALESCE(?, "avatarFront"),
+						"avatarHead" = COALESCE(?, "avatarHead"),
+						"avatarItem" = COALESCE(?, "avatarItem"),
+						"avatarSkin" = COALESCE(?, "avatarSkin"),
+						"avatarWear" = COALESCE(?, "avatarWear")
+					WHERE "user" = ?
 					  AND version = ?
 				`,
 					[back ?? null, face ?? null, front ?? null, head ?? null, item ?? null, skin ?? null, wear ?? null, userId, version]
@@ -212,8 +212,8 @@ const routes = new Hono()
 
 				const query = `
 				SELECT
-					csa.avatarAccessoryId,
-					csa.texturePath       AS imagePath,
+					csa."avatarAccessoryId",
+					csa."texturePath"       AS "imagePath",
 					csa.name              AS label,
 					CASE csa.category
 						WHEN 1 THEN 'wear'
@@ -225,53 +225,53 @@ const routes = new Hono()
 						WHEN 7 THEN 'back'
 					END               AS slot,
 					CASE
-						WHEN cii.user IS NULL THEN 1
+						WHEN cii."user" IS NULL THEN 1
 						ELSE 0
 					END AS locked,
 					CASE
-						WHEN (csa.category = 1 AND cpd.avatarWear = csa.avatarAccessoryId) OR
-							(csa.category = 2 AND cpd.avatarHead = csa.avatarAccessoryId) OR
-							(csa.category = 3 AND cpd.avatarFace = csa.avatarAccessoryId) OR
-							(csa.category = 4 AND cpd.avatarSkin = csa.avatarAccessoryId) OR
-							(csa.category = 5 AND cpd.avatarItem = csa.avatarAccessoryId) OR
-							(csa.category = 6 AND cpd.avatarFront = csa.avatarAccessoryId) OR
-							(csa.category = 7 AND cpd.avatarBack = csa.avatarAccessoryId)
+						WHEN (csa.category = 1 AND cpd."avatarWear" = csa."avatarAccessoryId") OR
+							(csa.category = 2 AND cpd."avatarHead" = csa."avatarAccessoryId") OR
+							(csa.category = 3 AND cpd."avatarFace" = csa."avatarAccessoryId") OR
+							(csa.category = 4 AND cpd."avatarSkin" = csa."avatarAccessoryId") OR
+							(csa.category = 5 AND cpd."avatarItem" = csa."avatarAccessoryId") OR
+							(csa.category = 6 AND cpd."avatarFront" = csa."avatarAccessoryId") OR
+							(csa.category = 7 AND cpd."avatarBack" = csa."avatarAccessoryId")
 						THEN 0
 						ELSE 1
 					END AS sort_current
 				FROM chuni_static_avatar csa
 				JOIN (
-					SELECT avatarAccessoryId, MAX(version) AS version
+					SELECT "avatarAccessoryId", MAX(version) AS version
 					FROM chuni_static_avatar
 					WHERE version <= ?
-					GROUP BY avatarAccessoryId
+					GROUP BY "avatarAccessoryId"
 				) latest
-					ON latest.avatarAccessoryId = csa.avatarAccessoryId
+					ON latest."avatarAccessoryId" = csa."avatarAccessoryId"
 					AND latest.version = csa.version
 				LEFT JOIN chuni_item_item cii
-				ON cii.itemId = csa.avatarAccessoryId
-				AND cii.user = ?
-				AND cii.itemKind = 11
+				ON cii."itemId" = csa."avatarAccessoryId"
+				AND cii."user" = ?
+				AND cii."itemKind" = 11
 				LEFT JOIN chuni_profile_data cpd
-				ON cpd.user = ?
+				ON cpd."user" = ?
 				AND cpd.version = ?
 				LEFT JOIN chuni_static_opts cso
 				ON csa.opt = cso.id
 				LEFT JOIN cozynet_web_permissions dwp
-				ON dwp.user = ?
+				ON dwp."user" = ?
 				WHERE csa.version <= ?
 				AND (
 					csa.category IN (${placeholders})
-					${locked !== null ? `AND (cii.user IS ${locked ? "NULL" : "NOT NULL"})` : ""}
+					${locked !== null ? `AND (cii."user" IS ${locked ? "NULL" : "NOT NULL"})` : ""}
 				)
-				AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+				AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
 				ORDER BY
 					sort_current,
 					locked DESC,
-					csa.avatarAccessoryId DESC
+					csa."avatarAccessoryId" DESC
 			`
 
-				const [items] = await db.execute<(AvatarItem & { sort_current: number } & RowDataPacket)[]>(query, [
+				const [items] = await db.execute<(AvatarItem & { sort_current: number } & Row)[]>(query, [
 					version,
 					userId,
 					userId,
@@ -313,19 +313,19 @@ const routes = new Hono()
 				const { id } = c.req.param()
 
 				// Validate item id
-				const [items] = await db.execute<RowDataPacket[]>(
+				const [items] = await db.execute<Row[]>(
 					`
-					SELECT csa.avatarAccessoryId
+					SELECT csa."avatarAccessoryId"
 					FROM chuni_static_avatar csa
 					JOIN (
-						SELECT avatarAccessoryId, MAX(version) AS version
+						SELECT "avatarAccessoryId", MAX(version) AS version
 						FROM chuni_static_avatar
 						WHERE version <= ?
-						GROUP BY avatarAccessoryId
+						GROUP BY "avatarAccessoryId"
 					) latest
-						ON latest.avatarAccessoryId = csa.avatarAccessoryId
+						ON latest."avatarAccessoryId" = csa."avatarAccessoryId"
 						AND latest.version = csa.version
-						WHERE csa.avatarAccessoryId = ?
+						WHERE csa."avatarAccessoryId" = ?
 						AND csa.version <= ?
 					`,
 					[version, id, version]
@@ -335,11 +335,11 @@ const routes = new Hono()
 						message: "Avatar item not found"
 					})
 				}
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
-						INSERT INTO chuni_item_item (user, itemId, itemKind, stock, isValid)
-						VALUES (?, ?, 11, 1, 1)
-						ON DUPLICATE KEY UPDATE user = user
+						INSERT INTO chuni_item_item ("user", "itemId", "itemKind", stock, "isValid")
+						VALUES (?, ?, 11, 1, true)
+						ON CONFLICT DO NOTHING
 					`,
 					[userId, id]
 				)
@@ -365,11 +365,11 @@ const routes = new Hono()
 			 * FRONT = 6
 			 * BACK = 7
 			 */
-			const [item] = await db.execute<(AvatarItem & RowDataPacket)[]>(
+			const [item] = await db.execute<(AvatarItem & Row)[]>(
 				`
 				SELECT
-					csa.avatarAccessoryId,
-					csa.texturePath       AS imagePath,
+					csa."avatarAccessoryId",
+					csa."texturePath"       AS "imagePath",
 					csa.name              AS label,
 					CASE csa.category
 						WHEN 1 THEN 'wear'
@@ -381,29 +381,29 @@ const routes = new Hono()
 						WHEN 7 THEN 'back'
 					END               AS slot,
 					CASE
-						WHEN cii.user IS NULL THEN 1
+						WHEN cii."user" IS NULL THEN 1
 						ELSE 0
 					END AS locked
 				FROM chuni_static_avatar csa
 				JOIN (
-					SELECT avatarAccessoryId, MAX(version) AS version
+					SELECT "avatarAccessoryId", MAX(version) AS version
 					FROM chuni_static_avatar
 					WHERE version <= ?
-					GROUP BY avatarAccessoryId
+					GROUP BY "avatarAccessoryId"
 				) latest
-					ON latest.avatarAccessoryId = csa.avatarAccessoryId
+					ON latest."avatarAccessoryId" = csa."avatarAccessoryId"
 					AND latest.version = csa.version
 				LEFT JOIN chuni_item_item cii
-				ON cii.itemId = csa.avatarAccessoryId
-				AND cii.user = ?
-				AND cii.itemKind = 11
+				ON cii."itemId" = csa."avatarAccessoryId"
+				AND cii."user" = ?
+				AND cii."itemKind" = 11
 				LEFT JOIN chuni_static_opts cso
 				ON csa.opt = cso.id
 				LEFT JOIN cozynet_web_permissions dwp
-				ON dwp.user = ?
-				WHERE csa.avatarAccessoryId = ?
+				ON dwp."user" = ?
+				WHERE csa."avatarAccessoryId" = ?
 				AND csa.version <= ?
-				AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+				AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
 				`,
 				[version, userId, userId, id, version]
 			)

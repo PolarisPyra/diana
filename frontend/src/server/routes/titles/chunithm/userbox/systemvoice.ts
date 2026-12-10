@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface SystemVoiceItem {
 	systemVoiceId: number
@@ -25,23 +25,23 @@ const EquipRequestSchema = z.object({
 })
 
 async function getCurrentSystemVoice(userId: number, version: number): Promise<SystemVoiceItem | null> {
-	const [result] = await db.execute<(SystemVoiceItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(SystemVoiceItem & Row)[]>(
 		`
 		SELECT
-			dssv.systemVoiceId,
+			dssv."systemVoiceId",
 			dssv.name as label,
-			dssv.imagePath,
+			dssv."imagePath",
 			CASE
-				WHEN cii.itemId IS NOT NULL THEN 0
+				WHEN cii."itemId" IS NOT NULL THEN 0
 				ELSE 1
 			END as locked
 		FROM chuni_profile_data cpd
-		JOIN cozynet_static_chuni_system_voice dssv ON cpd.voiceId = dssv.systemVoiceId
-		LEFT JOIN chuni_item_item cii ON cii.itemId = dssv.systemVoiceId AND cii.user = cpd.user AND cii.itemKind = 9
+		JOIN cozynet_static_chuni_system_voice dssv ON cpd."voiceId" = dssv."systemVoiceId"
+		LEFT JOIN chuni_item_item cii ON cii."itemId" = dssv."systemVoiceId" AND cii."user" = cpd."user" AND cii."itemKind" = 9
 		LEFT JOIN chuni_static_opts cso ON dssv.opt = cso.id
-		LEFT JOIN cozynet_web_permissions dwp ON dwp.user = ?
-		WHERE cpd.user = ? AND cpd.version = ? AND dssv.version <= ?
-		AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+		LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
+		WHERE cpd."user" = ? AND cpd.version = ? AND dssv.version <= ?
+		AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
 		LIMIT 1
 		`,
 		[userId, userId, version, version]
@@ -82,11 +82,11 @@ const routes = new Hono()
 			const { systemVoiceId } = c.req.valid("json")
 
 			// Check if user owns this systemvoice (itemKind 9 for system voices)
-			const [ownershipResult] = await db.execute<RowDataPacket[]>(
+			const [ownershipResult] = await db.execute<Row[]>(
 				`
 				SELECT 1
 				FROM chuni_item_item
-				WHERE user = ? AND itemId = ? AND itemKind = 9
+				WHERE "user" = ? AND "itemId" = ? AND "itemKind" = 9
 				`,
 				[userId, systemVoiceId]
 			)
@@ -98,11 +98,11 @@ const routes = new Hono()
 			}
 
 			// Update profile with new systemvoice
-			const [result] = await db.execute<ResultSetHeader>(
+			const [result] = await db.execute<ResultHeader>(
 				`
 				UPDATE chuni_profile_data
-				SET voiceId = ?
-				WHERE user = ? AND version = ?
+				SET "voiceId" = ?
+				WHERE "user" = ? AND version = ?
 				`,
 				[systemVoiceId, userId, version]
 			)
@@ -138,15 +138,15 @@ const routes = new Hono()
 			}
 
 			// Get total count
-			const [countResult] = await db.execute<({ total: number } & RowDataPacket)[]>(
+			const [countResult] = await db.execute<({ total: number } & Row)[]>(
 				`
-			SELECT COUNT(DISTINCT dssv.systemVoiceId) as total
+			SELECT COUNT(DISTINCT dssv."systemVoiceId") as total
 			FROM cozynet_static_chuni_system_voice dssv
-			LEFT JOIN chuni_item_item cii ON cii.itemId = dssv.systemVoiceId AND cii.user = ? AND cii.itemKind = 9
+			LEFT JOIN chuni_item_item cii ON cii."itemId" = dssv."systemVoiceId" AND cii."user" = ? AND cii."itemKind" = 9
 			LEFT JOIN chuni_static_opts cso ON dssv.opt = cso.id
-			LEFT JOIN cozynet_web_permissions dwp ON dwp.user = ?
+			LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
 			WHERE dssv.version <= ?
-			AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)${additionalWhere}
+			AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)${additionalWhere}
 			`,
 				[userId, userId, version]
 			)
@@ -155,32 +155,32 @@ const routes = new Hono()
 
 			// Get paginated results
 			const [results] = await db.execute<
-				(SystemVoiceItem & { sort_current: number; total_count: number } & RowDataPacket)[]
+				(SystemVoiceItem & { sort_current: number; total_count: number } & Row)[]
 			>(
 				`
 			SELECT DISTINCT
-				dssv.systemVoiceId,
+				dssv."systemVoiceId",
 				dssv.name as label,
-				dssv.imagePath,
+				dssv."imagePath",
 				CASE
-					WHEN cii.itemId IS NOT NULL THEN 0
+					WHEN cii."itemId" IS NOT NULL THEN 0
 					ELSE 1
 				END as locked,
 				CASE
-					WHEN cpd.voiceId = dssv.systemVoiceId THEN 0
+					WHEN cpd."voiceId" = dssv."systemVoiceId" THEN 0
 					ELSE 1
 				END as sort_current,
 				COUNT(*) OVER() as total_count
 			FROM cozynet_static_chuni_system_voice dssv
-			LEFT JOIN chuni_item_item cii ON cii.itemId = dssv.systemVoiceId AND cii.user = ? AND cii.itemKind = 9
-			LEFT JOIN chuni_profile_data cpd ON cpd.user = ? AND cpd.version = ?
+			LEFT JOIN chuni_item_item cii ON cii."itemId" = dssv."systemVoiceId" AND cii."user" = ? AND cii."itemKind" = 9
+			LEFT JOIN chuni_profile_data cpd ON cpd."user" = ? AND cpd.version = ?
 			LEFT JOIN chuni_static_opts cso ON dssv.opt = cso.id
-			LEFT JOIN cozynet_web_permissions dwp ON dwp.user = ?
+			LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
 			WHERE dssv.version <= ?
-			AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)${additionalWhere}
+			AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)${additionalWhere}
 			ORDER BY
 				locked DESC,
-				dssv.systemVoiceId DESC
+				dssv."systemVoiceId" DESC
 			`,
 				params
 			)
@@ -218,9 +218,9 @@ const routes = new Hono()
 				const { id } = c.req.param()
 
 				// Check if systemvoice exists
-				const [systemvoiceResult] = await db.execute<RowDataPacket[]>(
+				const [systemvoiceResult] = await db.execute<Row[]>(
 					`
-				SELECT systemVoiceId FROM cozynet_static_chuni_system_voice WHERE systemVoiceId = ?
+				SELECT "systemVoiceId" FROM cozynet_static_chuni_system_voice WHERE "systemVoiceId" = ?
 				`,
 					[id]
 				)
@@ -232,9 +232,9 @@ const routes = new Hono()
 				}
 
 				// Check if already owned
-				const [ownershipResult] = await db.execute<RowDataPacket[]>(
+				const [ownershipResult] = await db.execute<Row[]>(
 					`
-				SELECT 1 FROM chuni_item_item WHERE user = ? AND itemId = ? AND itemKind = 9
+				SELECT 1 FROM chuni_item_item WHERE "user" = ? AND "itemId" = ? AND "itemKind" = 9
 				`,
 					[userId, id]
 				)
@@ -246,10 +246,10 @@ const routes = new Hono()
 				}
 
 				// Add to user's inventory (itemKind 9 for system voices)
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
-				INSERT INTO chuni_item_item (user, itemId, itemKind, stock, isValid)
-				VALUES (?, ?, 9, 1, 1)
+				INSERT INTO chuni_item_item ("user", "itemId", "itemKind", stock, "isValid")
+				VALUES (?, ?, 9, 1, true)
 				`,
 					[userId, id]
 				)

@@ -1,17 +1,16 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
-import type { PoolConnection } from "mysql2/promise"
 import { z } from "zod"
 
 import { UserRole } from "@/app/shared/types"
 import { type ExecutableConnection, type ExecutablePool, db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 
-type UserRow = { id: number; username: string | null } & RowDataPacket
-type GameUsernameRow = { user: number; userName: string | null } & RowDataPacket
-type PruneArcadeRow = { id: number; name: string | null; serial: string | null } & RowDataPacket
+type UserRow = { id: number; username: string | null } & Row
+type GameUsernameRow = { user: number; userName: string | null } & Row
+type PruneArcadeRow = { id: number; name: string | null; serial: string | null } & Row
 const assertAdmin = (userId: number | undefined, permissions: number | undefined) => {
 	if (!userId || permissions !== UserRole.Admin) {
 		throw new HTTPException(403)
@@ -27,31 +26,33 @@ const getTargetUser = async (targetId: number) => {
 	return targetUser
 }
 
-const getUserColumnTables = async (executor: ExecutablePool | ExecutableConnection | PoolConnection = db) => {
-	const [tables] = await executor.execute<RowDataPacket[]>(
-		`SELECT TABLE_NAME
-		 FROM information_schema.columns
-		 WHERE TABLE_SCHEMA = DATABASE()
-		 AND COLUMN_NAME = 'user'
-		 AND TABLE_NAME <> 'aime_user'`
+const getUserColumnTables = async (executor: ExecutablePool | ExecutableConnection | Connection = db) => {
+	const [tables] = await executor.execute<Row[]>(
+		`SELECT c.table_name AS "TABLE_NAME"
+		 FROM information_schema.columns c
+		 JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+		 WHERE c.table_schema = current_schema()
+		 AND t.table_type = 'BASE TABLE'
+		 AND c.column_name = 'user'
+		 AND c.table_name <> 'aime_user'`
 	)
 	return tables.map(table => String(table.TABLE_NAME))
 }
 
 const getPrunableUsers = async (currentUserId: number) => {
-	const [users] = await db.execute<RowDataPacket[]>(
+	const [users] = await db.execute<Row[]>(
 		`SELECT id, username, email
 		FROM aime_user
 		WHERE id <> ?
 		AND permissions <> ?
 		AND NOT EXISTS (
-			SELECT 1 FROM chuni_profile_data WHERE user = aime_user.id AND userName IS NOT NULL AND TRIM(userName) <> ''
+			SELECT 1 FROM chuni_profile_data WHERE "user" = aime_user.id AND "userName" IS NOT NULL AND TRIM("userName") <> ''
 		)
 		AND NOT EXISTS (
-			SELECT 1 FROM ongeki_profile_data WHERE user = aime_user.id AND userName IS NOT NULL AND TRIM(userName) <> ''
+			SELECT 1 FROM ongeki_profile_data WHERE "user" = aime_user.id AND "userName" IS NOT NULL AND TRIM("userName") <> ''
 		)
 		AND NOT EXISTS (
-			SELECT 1 FROM mai2_profile_detail WHERE user = aime_user.id AND userName IS NOT NULL AND TRIM(userName) <> ''
+			SELECT 1 FROM mai2_profile_detail WHERE "user" = aime_user.id AND "userName" IS NOT NULL AND TRIM("userName") <> ''
 		)
 		ORDER BY id ASC`,
 		[currentUserId, UserRole.Admin]
@@ -62,7 +63,7 @@ const getPrunableUsers = async (currentUserId: number) => {
 	for (const user of users) {
 		const linkedData = []
 		for (const table of tables) {
-			const [rows] = await db.execute<RowDataPacket[]>(`SELECT COUNT(*) AS count FROM \`${table}\` WHERE user = ?`, [
+			const [rows] = await db.execute<Row[]>(`SELECT COUNT(*) AS count FROM "${table}" WHERE "user" = ?`, [
 				user.id
 			])
 			const count = Number(rows[0]?.count ?? 0)
@@ -73,7 +74,7 @@ const getPrunableUsers = async (currentUserId: number) => {
 			FROM arcade_owner ao
 			INNER JOIN arcade a ON a.id = ao.arcade
 			LEFT JOIN machine m ON m.arcade = a.id
-			WHERE ao.user = ?
+			WHERE ao."user" = ?
 			ORDER BY a.id ASC`,
 			[user.id]
 		)
@@ -103,7 +104,7 @@ const generateSegaKeychipSerial = async () => {
 			.padStart(4, "0")
 		const keychipId = `A69E01A${uniqueNumbers}${randomNumbers}`
 
-		const [existingMachine] = await db.execute<RowDataPacket[]>("SELECT id FROM machine WHERE serial = ? LIMIT 1", [
+		const [existingMachine] = await db.execute<Row[]>("SELECT id FROM machine WHERE serial = ? LIMIT 1", [
 			keychipId
 		])
 		if (existingMachine.length === 0) return keychipId
@@ -125,41 +126,41 @@ const AdminUserRoutes = new Hono()
 			assertAdmin(userId, permissions)
 
 			// Get all users
-			const [users] = await db.execute<RowDataPacket[]>(
+			const [users] = await db.execute<Row[]>(
 				"SELECT id, username, email, permissions, created_date, last_login_date, suspend_expire_time FROM aime_user ORDER BY id ASC"
 			)
 			const [chunithmNames] = await db.execute<GameUsernameRow[]>(
-				`SELECT profile.user, profile.userName
+				`SELECT profile."user", profile."userName"
 				FROM chuni_profile_data profile
 				INNER JOIN (
-					SELECT user, MAX(version) AS version
+					SELECT "user", MAX(version) AS version
 					FROM chuni_profile_data
-					WHERE userName IS NOT NULL AND TRIM(userName) <> ''
-					GROUP BY user
-				) latest ON latest.user = profile.user AND latest.version = profile.version
-				WHERE profile.userName IS NOT NULL AND TRIM(profile.userName) <> ''`
+					WHERE "userName" IS NOT NULL AND TRIM("userName") <> ''
+					GROUP BY "user"
+				) latest ON latest."user" = profile."user" AND latest.version = profile.version
+				WHERE profile."userName" IS NOT NULL AND TRIM(profile."userName") <> ''`
 			)
 			const [ongekiNames] = await db.execute<GameUsernameRow[]>(
-				`SELECT profile.user, profile.userName
+				`SELECT profile."user", profile."userName"
 				FROM ongeki_profile_data profile
 				INNER JOIN (
-					SELECT user, MAX(version) AS version
+					SELECT "user", MAX(version) AS version
 					FROM ongeki_profile_data
-					WHERE userName IS NOT NULL AND TRIM(userName) <> ''
-					GROUP BY user
-				) latest ON latest.user = profile.user AND latest.version = profile.version
-				WHERE profile.userName IS NOT NULL AND TRIM(profile.userName) <> ''`
+					WHERE "userName" IS NOT NULL AND TRIM("userName") <> ''
+					GROUP BY "user"
+				) latest ON latest."user" = profile."user" AND latest.version = profile.version
+				WHERE profile."userName" IS NOT NULL AND TRIM(profile."userName") <> ''`
 			)
 			const [maimaiNames] = await db.execute<GameUsernameRow[]>(
-				`SELECT profile.user, profile.userName
+				`SELECT profile."user", profile."userName"
 				FROM mai2_profile_detail profile
 				INNER JOIN (
-					SELECT user, MAX(version) AS version
+					SELECT "user", MAX(version) AS version
 					FROM mai2_profile_detail
-					WHERE userName IS NOT NULL AND TRIM(userName) <> ''
-					GROUP BY user
-				) latest ON latest.user = profile.user AND latest.version = profile.version
-				WHERE profile.userName IS NOT NULL AND TRIM(profile.userName) <> ''`
+					WHERE "userName" IS NOT NULL AND TRIM("userName") <> ''
+					GROUP BY "user"
+				) latest ON latest."user" = profile."user" AND latest.version = profile.version
+				WHERE profile."userName" IS NOT NULL AND TRIM(profile."userName") <> ''`
 			)
 			const gameUsernames = new Map<
 				number,
@@ -179,13 +180,13 @@ const AdminUserRoutes = new Hono()
 			}
 
 			// Get cards for all users
-			const [cards] = await db.execute<RowDataPacket[]>(
-				"SELECT id, user, access_code, created_date, is_locked, is_banned FROM aime_card"
+			const [cards] = await db.execute<Row[]>(
+				`SELECT id, "user", access_code, created_date, is_locked, is_banned FROM aime_card`
 			)
 
 			// Get arcades for all users
-			const [arcades] = await db.execute<RowDataPacket[]>(
-				`SELECT ao.user, a.id, a.name, a.nickname, m.id AS machineId, m.serial, m.pcbid
+			const [arcades] = await db.execute<Row[]>(
+				`SELECT ao."user", a.id, a.name, a.nickname, m.id AS "machineId", m.serial, m.pcbid
 				 FROM arcade_owner ao
 				 JOIN arcade a ON ao.arcade = a.id
 				 LEFT JOIN machine m ON m.arcade = a.id
@@ -247,7 +248,7 @@ const AdminUserRoutes = new Hono()
 							FROM arcade_owner ao
 							INNER JOIN arcade a ON a.id = ao.arcade
 							LEFT JOIN machine m ON m.arcade = a.id
-							WHERE ao.user = ?`,
+							WHERE ao."user" = ?`,
 							[targetId]
 						)
 						for (const arcade of ownedArcades) {
@@ -255,11 +256,11 @@ const AdminUserRoutes = new Hono()
 						}
 
 						for (const table of tables) {
-							await connection.execute(`DELETE FROM \`${table}\` WHERE user = ?`, [targetId])
+							await connection.execute(`DELETE FROM "${table}" WHERE "user" = ?`, [targetId])
 						}
 
 						for (const arcade of ownedArcades) {
-							const [remainingOwners] = await connection.execute<RowDataPacket[]>(
+							const [remainingOwners] = await connection.execute<Row[]>(
 								"SELECT COUNT(*) AS count FROM arcade_owner WHERE arcade = ?",
 								[arcade.id]
 							)
@@ -301,18 +302,18 @@ const AdminUserRoutes = new Hono()
 			try {
 				await connection.beginTransaction()
 
-				const [arcadeResult] = await connection.execute<ResultSetHeader>(
-					"INSERT INTO arcade (name, nickname) VALUES (?, ?)",
+				const [arcadeResult] = await connection.execute<ResultHeader>(
+					"INSERT INTO arcade (name, nickname) VALUES (?, ?) RETURNING id",
 					[arcadeName, arcadeNickname]
 				)
 				const arcadeId = arcadeResult.insertId
 
-				await connection.execute<ResultSetHeader>(
-					"INSERT INTO arcade_owner (user, arcade, permissions) VALUES (?, ?, ?)",
+				await connection.execute<ResultHeader>(
+					`INSERT INTO arcade_owner ("user", arcade, permissions) VALUES (?, ?, ?)`,
 					[targetId, arcadeId, 1]
 				)
 
-				await connection.execute<ResultSetHeader>("INSERT INTO machine (arcade, serial, game) VALUES (?, ?, ?)", [
+				await connection.execute<ResultHeader>("INSERT INTO machine (arcade, serial, game) VALUES (?, ?, ?)", [
 					arcadeId,
 					keychipId,
 					null
@@ -356,11 +357,11 @@ const AdminUserRoutes = new Hono()
 				const connection = await db.getConnection()
 				try {
 					await connection.beginTransaction()
-					const [userMachines] = await connection.execute<RowDataPacket[]>(
+					const [userMachines] = await connection.execute<Row[]>(
 						`SELECT m.id
 						FROM machine m
 						INNER JOIN arcade_owner ao ON ao.arcade = m.arcade
-						WHERE ao.user = ?
+						WHERE ao."user" = ?
 						ORDER BY m.id ASC
 						LIMIT 1
 						FOR UPDATE`,
@@ -371,7 +372,7 @@ const AdminUserRoutes = new Hono()
 						throw new HTTPException(404, { message: "Selected user has no machine to update" })
 					}
 
-					const [existingMachines] = await connection.execute<RowDataPacket[]>(
+					const [existingMachines] = await connection.execute<Row[]>(
 						"SELECT id FROM machine WHERE pcbid = ? AND id <> ? LIMIT 1 FOR UPDATE",
 						[pcbid, machineId]
 					)
@@ -379,7 +380,7 @@ const AdminUserRoutes = new Hono()
 						throw new HTTPException(409, { message: "That PCBID is already in use" })
 					}
 
-					await connection.execute<ResultSetHeader>("UPDATE machine SET pcbid = ? WHERE id = ?", [pcbid, machineId])
+					await connection.execute<ResultHeader>("UPDATE machine SET pcbid = ? WHERE id = ?", [pcbid, machineId])
 
 					await connection.commit()
 					return c.json({ success: true, machineId, pcbid, userId: targetId })
@@ -416,12 +417,12 @@ const AdminUserRoutes = new Hono()
 				const { username, email, permissions } = body
 
 				if (email) {
-					await db.execute<ResultSetHeader>(
+					await db.execute<ResultHeader>(
 						"UPDATE aime_user SET username = ?, email = ?, permissions = ? WHERE id = ?",
 						[username, email, permissions, targetId]
 					)
 				} else {
-					await db.execute<ResultSetHeader>("UPDATE aime_user SET username = ?, permissions = ? WHERE id = ?", [
+					await db.execute<ResultHeader>("UPDATE aime_user SET username = ?, permissions = ? WHERE id = ?", [
 						username,
 						permissions,
 						targetId
@@ -449,11 +450,13 @@ const AdminUserRoutes = new Hono()
 			}
 
 			// Get all tables dynamically
-			const [tables] = await db.execute<RowDataPacket[]>(
-				`SELECT TABLE_NAME 
-				 FROM information_schema.columns 
-				 WHERE TABLE_SCHEMA = DATABASE() 
-				 AND COLUMN_NAME = 'user'`
+			const [tables] = await db.execute<Row[]>(
+				`SELECT c.table_name AS "TABLE_NAME"
+				 FROM information_schema.columns c
+				 JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+				 WHERE c.table_schema = current_schema()
+				 AND t.table_type = 'BASE TABLE'
+				 AND c.column_name = 'user'`
 			)
 
 			// Execute deletes
@@ -464,7 +467,7 @@ const AdminUserRoutes = new Hono()
 				// Delete from all linked tables
 				for (const table of tables) {
 					const tableName = table.TABLE_NAME
-					await connection.execute(`DELETE FROM \`${tableName}\` WHERE user = ?`, [targetId])
+					await connection.execute(`DELETE FROM "${tableName}" WHERE "user" = ?`, [targetId])
 				}
 
 				// Finally delete the user
@@ -492,15 +495,15 @@ const AdminUserRoutes = new Hono()
 				throw new HTTPException(403)
 			}
 
-			const [chunithmProfiles] = await db.execute<RowDataPacket[]>("SELECT * FROM chuni_profile_data WHERE user = ?", [
+			const [chunithmProfiles] = await db.execute<Row[]>(`SELECT * FROM chuni_profile_data WHERE "user" = ?`, [
 				targetId
 			])
 
-			const [ongekiProfiles] = await db.execute<RowDataPacket[]>("SELECT * FROM ongeki_profile_data WHERE user = ?", [
+			const [ongekiProfiles] = await db.execute<Row[]>(`SELECT * FROM ongeki_profile_data WHERE "user" = ?`, [
 				targetId
 			])
 
-			const [maimaiProfiles] = await db.execute<RowDataPacket[]>("SELECT * FROM mai2_profile_detail WHERE user = ?", [
+			const [maimaiProfiles] = await db.execute<Row[]>(`SELECT * FROM mai2_profile_detail WHERE "user" = ?`, [
 				targetId
 			])
 
@@ -544,10 +547,10 @@ const AdminUserRoutes = new Hono()
 
 				if (entries.length === 0) return c.json({ success: true })
 
-				const setFields = entries.map(([key]) => `\`${key}\` = ?`).join(", ")
+				const setFields = entries.map(([key]) => `"${key}" = ?`).join(", ")
 				const values = entries.map(([, val]) => val)
 
-				await db.execute<ResultSetHeader>(`UPDATE \`${tableName}\` SET ${setFields} WHERE user = ? AND version = ?`, [
+				await db.execute<ResultHeader>(`UPDATE "${tableName}" SET ${setFields} WHERE "user" = ? AND version = ?`, [
 					...values,
 					targetId,
 					version
@@ -569,7 +572,7 @@ const AdminUserRoutes = new Hono()
 				throw new HTTPException(403)
 			}
 
-			await db.execute("UPDATE aime_card SET is_banned = ? WHERE user = ?", [banned ? 1 : 0, targetId])
+			await db.execute(`UPDATE aime_card SET is_banned = ? WHERE "user" = ?`, [banned ? 1 : 0, targetId])
 			return c.json({ success: true })
 		} catch (error) {
 			throw rethrowWithMessage("Failed to update ban status", error)
@@ -585,7 +588,7 @@ const AdminUserRoutes = new Hono()
 				throw new HTTPException(403)
 			}
 
-			await db.execute("UPDATE aime_card SET is_locked = ? WHERE user = ?", [locked ? 1 : 0, targetId])
+			await db.execute(`UPDATE aime_card SET is_locked = ? WHERE "user" = ?`, [locked ? 1 : 0, targetId])
 			return c.json({ success: true })
 		} catch (error) {
 			throw rethrowWithMessage("Failed to update lock status", error)

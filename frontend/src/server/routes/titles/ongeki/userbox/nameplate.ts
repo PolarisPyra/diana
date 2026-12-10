@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface NameplateItem {
 	nameplateId: number
@@ -16,26 +16,26 @@ interface NameplateItem {
 }
 
 async function getCurrentNameplate(userId: number, version: number): Promise<NameplateItem[]> {
-	const [result] = await db.execute<(NameplateItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(NameplateItem & Row)[]>(
 		`
         SELECT
-            dsn.nameplateId,
-            dsn.imagePath,
+            dsn."nameplateId",
+            dsn."imagePath",
             dsn.name AS label,
             CASE
-                WHEN oui.user IS NULL THEN 1
+                WHEN oui."user" IS NULL THEN 1
                 ELSE 0
             END AS locked,
             1 as equipped
         FROM ongeki_profile_data opd
         JOIN cozynet_static_ongeki_nameplates dsn
-            ON dsn.nameplateId = opd.nameplateId
+            ON dsn."nameplateId" = opd."nameplateId"
             AND dsn.version = ?
         LEFT JOIN ongeki_user_item oui
-            ON oui.itemId = dsn.nameplateId
-            AND oui.user = ?
-            AND oui.itemKind = 19
-        WHERE opd.user = ?
+            ON oui."itemId" = dsn."nameplateId"
+            AND oui."user" = ?
+            AND oui."itemKind" = 19
+        WHERE opd."user" = ?
             AND opd.version = ?
         `,
 		[version, userId, userId, version]
@@ -74,9 +74,9 @@ const routes = new Hono()
 				const { nameplateId } = c.req.valid("json")
 
 				// Verify user owns the nameplate
-				const [ownership] = await db.execute<RowDataPacket[]>(
+				const [ownership] = await db.execute<Row[]>(
 					`SELECT 1 FROM ongeki_user_item
-                    WHERE user = ? AND itemId = ? AND itemKind = 19`,
+                    WHERE "user" = ? AND "itemId" = ? AND "itemKind" = 19`,
 					[userId, nameplateId]
 				)
 
@@ -87,10 +87,10 @@ const routes = new Hono()
 				}
 
 				// Update profile
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`UPDATE ongeki_profile_data
-                    SET nameplateId = ?
-                    WHERE user = ? AND version = ?`,
+                    SET "nameplateId" = ?
+                    WHERE "user" = ? AND version = ?`,
 					[nameplateId, userId, version]
 				)
 
@@ -129,37 +129,37 @@ const routes = new Hono()
 
 				const query = `
                 SELECT
-                    dsn.nameplateId,
-                    dsn.imagePath,
+                    dsn."nameplateId",
+                    dsn."imagePath",
                     dsn.name AS label,
                     CASE
-                        WHEN oui.user IS NULL THEN 1
+                        WHEN oui."user" IS NULL THEN 1
                         ELSE 0
                     END AS locked,
                     CASE
-                        WHEN opd.nameplateId = dsn.nameplateId
-                        AND opd.user = ?
+                        WHEN opd."nameplateId" = dsn."nameplateId"
+                        AND opd."user" = ?
                         AND opd.version = ? THEN 1
                         ELSE 0
                     END AS equipped,
                     COUNT(*) OVER() AS total_count
                 FROM cozynet_static_ongeki_nameplates dsn
                 LEFT JOIN ongeki_user_item oui
-                    ON oui.itemId = dsn.nameplateId
-                    AND oui.user = ?
-                    AND oui.itemKind = 19
+                    ON oui."itemId" = dsn."nameplateId"
+                    AND oui."user" = ?
+                    AND oui."itemKind" = 19
                 LEFT JOIN ongeki_profile_data opd
-                    ON opd.nameplateId = dsn.nameplateId
-                    AND opd.user = ?
+                    ON opd."nameplateId" = dsn."nameplateId"
+                    AND opd."user" = ?
                     AND opd.version = ?
                 ${whereClause}
                 ORDER BY
                     locked DESC,
-                    dsn.nameplateId DESC
+                    dsn."nameplateId" DESC
                 `
 
 				params.unshift(userId, version, userId, userId, version)
-				const [items] = await db.execute<(NameplateItem & { total_count: number } & RowDataPacket)[]>(query, params)
+				const [items] = await db.execute<(NameplateItem & { total_count: number } & Row)[]>(query, params)
 				const totalCount = items.length > 0 ? items[0].total_count : 0
 
 				const result = {
@@ -182,10 +182,10 @@ const routes = new Hono()
 				const { nameplateId } = c.req.param()
 
 				// Add nameplate to user's inventory
-				await db.execute<ResultSetHeader>(
-					`INSERT IGNORE INTO ongeki_user_item
-                    (user, itemId, itemKind, stock, isValid)
-                    VALUES (?, ?, 19, 1, 1)`,
+				await db.execute<ResultHeader>(
+					`INSERT INTO ongeki_user_item
+                    ("user", "itemId", "itemKind", stock, "isValid")
+                    VALUES (?, ?, 19, 1, true) ON CONFLICT DO NOTHING`,
 					[userId, nameplateId]
 				)
 

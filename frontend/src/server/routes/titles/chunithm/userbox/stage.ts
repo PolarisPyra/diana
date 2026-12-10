@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface StageItem {
 	stageId: number
@@ -17,29 +17,29 @@ interface StageItem {
 
 async function getCurrentStage(userId: number, version: number): Promise<StageItem[]> {
 	if (Number(version) === 19) {
-		const [result] = await db.execute<(StageItem & RowDataPacket)[]>(
+		const [result] = await db.execute<(StageItem & Row)[]>(
 			`
 				SELECT
-					dsn.stageId,
-					dsn.imagePath,
+					dsn."stageId",
+					dsn."imagePath",
 					dsn.name AS label,
-					CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+					CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 					1 AS equipped
 				FROM chuni_profile_data cpd
 				INNER JOIN cozynet_static_chuni_stages dsn
-					ON dsn.stageId = cpd.stageId
+					ON dsn."stageId" = cpd."stageId"
 					AND dsn.version <= ?
 				LEFT JOIN chuni_item_item cii
-					ON cii.itemId = dsn.stageId
-					AND cii.user = ?
-					AND cii.itemKind = 13
+					ON cii."itemId" = dsn."stageId"
+					AND cii."user" = ?
+					AND cii."itemKind" = 13
 				LEFT JOIN chuni_static_opts cso
 					ON dsn.opt = cso.id
 				LEFT JOIN cozynet_web_permissions dwp
-					ON dwp.user = ?
-				WHERE cpd.user = ?
+					ON dwp."user" = ?
+				WHERE cpd."user" = ?
 					AND cpd.version = ?
-					AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+					AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 					AND dsn.name != 'Linked VERSE'
 			`,
 			[version, userId, userId, userId, version]
@@ -47,29 +47,29 @@ async function getCurrentStage(userId: number, version: number): Promise<StageIt
 		return result
 	}
 
-	const [result] = await db.execute<(StageItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(StageItem & Row)[]>(
 		`
 			SELECT
-				dsn.stageId,
-				dsn.imagePath,
+				dsn."stageId",
+				dsn."imagePath",
 				dsn.name AS label,
-				CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+				CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 				1 AS equipped
 			FROM chuni_profile_data cpd
 			INNER JOIN cozynet_static_chuni_stages dsn
-				ON dsn.stageId = cpd.stageId
+				ON dsn."stageId" = cpd."stageId"
 				AND dsn.version <= ?
 			LEFT JOIN chuni_item_item cii
-				ON cii.itemId = dsn.stageId
-				AND cii.user = ?
-				AND cii.itemKind = 13
+				ON cii."itemId" = dsn."stageId"
+				AND cii."user" = ?
+				AND cii."itemKind" = 13
 			LEFT JOIN chuni_static_opts cso
 				ON dsn.opt = cso.id
 			LEFT JOIN cozynet_web_permissions dwp
-				ON dwp.user = ?
-			WHERE cpd.user = ?
+				ON dwp."user" = ?
+			WHERE cpd."user" = ?
 				AND cpd.version = ?
-				AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+				AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 				AND dsn.name != 'Linked VERSE'
 		`,
 		[version, userId, userId, userId, version]
@@ -106,13 +106,13 @@ const routes = new Hono()
 				const version = versions.chunithm_version
 				const { stageId } = c.req.valid("json")
 
-				const [ownership] = await db.execute<RowDataPacket[]>(
+				const [ownership] = await db.execute<Row[]>(
 					`
 						SELECT 1
 						FROM chuni_item_item
-						WHERE user = ?
-							AND itemId = ?
-							AND itemKind = 13
+						WHERE "user" = ?
+							AND "itemId" = ?
+							AND "itemKind" = 13
 					`,
 					[userId, stageId]
 				)
@@ -123,11 +123,11 @@ const routes = new Hono()
 					})
 				}
 
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
 						UPDATE chuni_profile_data
-						SET stageId = ?
-						WHERE user = ?
+						SET "stageId" = ?
+						WHERE "user" = ?
 							AND version = ?
 					`,
 					[stageId, userId, version]
@@ -158,16 +158,16 @@ const routes = new Hono()
 
 				if (Number(version) === 19) {
 					if (locked === true) {
-						const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+						const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 							`
 								SELECT
-									dsn.stageId,
-									dsn.imagePath,
+									dsn."stageId",
+									dsn."imagePath",
 									dsn.name AS label,
-									CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+									CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 									CASE
-										WHEN cpd.stageId = dsn.stageId
-											AND cpd.user = ?
+										WHEN cpd."stageId" = dsn."stageId"
+											AND cpd."user" = ?
 											AND cpd.version = ?
 										THEN 1
 										ELSE 0
@@ -175,24 +175,24 @@ const routes = new Hono()
 									COUNT(*) OVER() AS total_count
 								FROM cozynet_static_chuni_stages dsn
 								LEFT JOIN chuni_item_item cii
-									ON cii.itemId = dsn.stageId
-									AND cii.user = ?
-									AND cii.itemKind = 13
+									ON cii."itemId" = dsn."stageId"
+									AND cii."user" = ?
+									AND cii."itemKind" = 13
 								LEFT JOIN chuni_profile_data cpd
-									ON cpd.stageId = dsn.stageId
-									AND cpd.user = ?
+									ON cpd."stageId" = dsn."stageId"
+									AND cpd."user" = ?
 									AND cpd.version = ?
 								LEFT JOIN chuni_static_opts cso
 									ON dsn.opt = cso.id
 								LEFT JOIN cozynet_web_permissions dwp
-									ON dwp.user = ?
+									ON dwp."user" = ?
 								WHERE dsn.version <= ?
-									AND cii.user IS NULL
-									AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+									AND cii."user" IS NULL
+									AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 									AND dsn.name != 'Linked VERSE'
 								ORDER BY
 									locked DESC,
-									dsn.stageId DESC
+									dsn."stageId" DESC
 							`,
 							[userId, version, userId, userId, version, userId, version]
 						)
@@ -204,16 +204,16 @@ const routes = new Hono()
 					}
 
 					if (locked === false) {
-						const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+						const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 							`
 								SELECT
-									dsn.stageId,
-									dsn.imagePath,
+									dsn."stageId",
+									dsn."imagePath",
 									dsn.name AS label,
-									CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+									CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 									CASE
-										WHEN cpd.stageId = dsn.stageId
-											AND cpd.user = ?
+										WHEN cpd."stageId" = dsn."stageId"
+											AND cpd."user" = ?
 											AND cpd.version = ?
 										THEN 1
 										ELSE 0
@@ -221,24 +221,24 @@ const routes = new Hono()
 									COUNT(*) OVER() AS total_count
 								FROM cozynet_static_chuni_stages dsn
 								LEFT JOIN chuni_item_item cii
-									ON cii.itemId = dsn.stageId
-									AND cii.user = ?
-									AND cii.itemKind = 13
+									ON cii."itemId" = dsn."stageId"
+									AND cii."user" = ?
+									AND cii."itemKind" = 13
 								LEFT JOIN chuni_profile_data cpd
-									ON cpd.stageId = dsn.stageId
-									AND cpd.user = ?
+									ON cpd."stageId" = dsn."stageId"
+									AND cpd."user" = ?
 									AND cpd.version = ?
 								LEFT JOIN chuni_static_opts cso
 									ON dsn.opt = cso.id
 								LEFT JOIN cozynet_web_permissions dwp
-									ON dwp.user = ?
+									ON dwp."user" = ?
 								WHERE dsn.version <= ?
-									AND cii.user IS NOT NULL
-									AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+									AND cii."user" IS NOT NULL
+									AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 									AND dsn.name != 'Linked VERSE'
 								ORDER BY
 									locked DESC,
-									dsn.stageId DESC
+									dsn."stageId" DESC
 							`,
 							[userId, version, userId, userId, version, userId, version]
 						)
@@ -249,16 +249,16 @@ const routes = new Hono()
 						})
 					}
 
-					const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+					const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 						`
 							SELECT
-								dsn.stageId,
-								dsn.imagePath,
+								dsn."stageId",
+								dsn."imagePath",
 								dsn.name AS label,
-								CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+								CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 								CASE
-									WHEN cpd.stageId = dsn.stageId
-										AND cpd.user = ?
+									WHEN cpd."stageId" = dsn."stageId"
+										AND cpd."user" = ?
 										AND cpd.version = ?
 									THEN 1
 									ELSE 0
@@ -266,23 +266,23 @@ const routes = new Hono()
 								COUNT(*) OVER() AS total_count
 							FROM cozynet_static_chuni_stages dsn
 							LEFT JOIN chuni_item_item cii
-								ON cii.itemId = dsn.stageId
-								AND cii.user = ?
-								AND cii.itemKind = 13
+								ON cii."itemId" = dsn."stageId"
+								AND cii."user" = ?
+								AND cii."itemKind" = 13
 							LEFT JOIN chuni_profile_data cpd
-								ON cpd.stageId = dsn.stageId
-								AND cpd.user = ?
+								ON cpd."stageId" = dsn."stageId"
+								AND cpd."user" = ?
 								AND cpd.version = ?
 							LEFT JOIN chuni_static_opts cso
 								ON dsn.opt = cso.id
 							LEFT JOIN cozynet_web_permissions dwp
-								ON dwp.user = ?
+								ON dwp."user" = ?
 							WHERE dsn.version <= ?
-								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 								AND dsn.name != 'Linked VERSE'
 							ORDER BY
 								locked DESC,
-								dsn.stageId DESC
+								dsn."stageId" DESC
 						`,
 						[userId, version, userId, userId, version, userId, version]
 					)
@@ -294,16 +294,16 @@ const routes = new Hono()
 				}
 
 				if (locked === true) {
-					const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+					const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 						`
 							SELECT
-								dsn.stageId,
-								dsn.imagePath,
+								dsn."stageId",
+								dsn."imagePath",
 								dsn.name AS label,
-								CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+								CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 								CASE
-									WHEN cpd.stageId = dsn.stageId
-										AND cpd.user = ?
+									WHEN cpd."stageId" = dsn."stageId"
+										AND cpd."user" = ?
 										AND cpd.version = ?
 									THEN 1
 									ELSE 0
@@ -311,24 +311,24 @@ const routes = new Hono()
 								COUNT(*) OVER() AS total_count
 							FROM cozynet_static_chuni_stages dsn
 							LEFT JOIN chuni_item_item cii
-								ON cii.itemId = dsn.stageId
-								AND cii.user = ?
-								AND cii.itemKind = 13
+								ON cii."itemId" = dsn."stageId"
+								AND cii."user" = ?
+								AND cii."itemKind" = 13
 							LEFT JOIN chuni_profile_data cpd
-								ON cpd.stageId = dsn.stageId
-								AND cpd.user = ?
+								ON cpd."stageId" = dsn."stageId"
+								AND cpd."user" = ?
 								AND cpd.version = ?
 							LEFT JOIN chuni_static_opts cso
 								ON dsn.opt = cso.id
 							LEFT JOIN cozynet_web_permissions dwp
-								ON dwp.user = ?
+								ON dwp."user" = ?
 							WHERE dsn.version <= ?
-								AND cii.user IS NULL
-								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+								AND cii."user" IS NULL
+								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 								AND dsn.name != 'Linked VERSE'
 							ORDER BY
 								locked DESC,
-								dsn.stageId DESC
+								dsn."stageId" DESC
 						`,
 						[userId, version, userId, userId, version, userId, version]
 					)
@@ -340,16 +340,16 @@ const routes = new Hono()
 				}
 
 				if (locked === false) {
-					const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+					const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 						`
 							SELECT
-								dsn.stageId,
-								dsn.imagePath,
+								dsn."stageId",
+								dsn."imagePath",
 								dsn.name AS label,
-								CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+								CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 								CASE
-									WHEN cpd.stageId = dsn.stageId
-										AND cpd.user = ?
+									WHEN cpd."stageId" = dsn."stageId"
+										AND cpd."user" = ?
 										AND cpd.version = ?
 									THEN 1
 									ELSE 0
@@ -357,24 +357,24 @@ const routes = new Hono()
 								COUNT(*) OVER() AS total_count
 							FROM cozynet_static_chuni_stages dsn
 							LEFT JOIN chuni_item_item cii
-								ON cii.itemId = dsn.stageId
-								AND cii.user = ?
-								AND cii.itemKind = 13
+								ON cii."itemId" = dsn."stageId"
+								AND cii."user" = ?
+								AND cii."itemKind" = 13
 							LEFT JOIN chuni_profile_data cpd
-								ON cpd.stageId = dsn.stageId
-								AND cpd.user = ?
+								ON cpd."stageId" = dsn."stageId"
+								AND cpd."user" = ?
 								AND cpd.version = ?
 							LEFT JOIN chuni_static_opts cso
 								ON dsn.opt = cso.id
 							LEFT JOIN cozynet_web_permissions dwp
-								ON dwp.user = ?
+								ON dwp."user" = ?
 							WHERE dsn.version <= ?
-								AND cii.user IS NOT NULL
-								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+								AND cii."user" IS NOT NULL
+								AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 								AND dsn.name != 'Linked VERSE'
 							ORDER BY
 								locked DESC,
-								dsn.stageId DESC
+								dsn."stageId" DESC
 						`,
 						[userId, version, userId, userId, version, userId, version]
 					)
@@ -385,16 +385,16 @@ const routes = new Hono()
 					})
 				}
 
-				const [items] = await db.execute<(StageItem & { total_count: number } & RowDataPacket)[]>(
+				const [items] = await db.execute<(StageItem & { total_count: number } & Row)[]>(
 					`
 						SELECT
-							dsn.stageId,
-							dsn.imagePath,
+							dsn."stageId",
+							dsn."imagePath",
 							dsn.name AS label,
-							CASE WHEN cii.user IS NULL THEN 1 ELSE 0 END AS locked,
+							CASE WHEN cii."user" IS NULL THEN 1 ELSE 0 END AS locked,
 							CASE
-								WHEN cpd.stageId = dsn.stageId
-									AND cpd.user = ?
+								WHEN cpd."stageId" = dsn."stageId"
+									AND cpd."user" = ?
 									AND cpd.version = ?
 								THEN 1
 								ELSE 0
@@ -402,23 +402,23 @@ const routes = new Hono()
 							COUNT(*) OVER() AS total_count
 						FROM cozynet_static_chuni_stages dsn
 						LEFT JOIN chuni_item_item cii
-							ON cii.itemId = dsn.stageId
-							AND cii.user = ?
-							AND cii.itemKind = 13
+							ON cii."itemId" = dsn."stageId"
+							AND cii."user" = ?
+							AND cii."itemKind" = 13
 						LEFT JOIN chuni_profile_data cpd
-							ON cpd.stageId = dsn.stageId
-							AND cpd.user = ?
+							ON cpd."stageId" = dsn."stageId"
+							AND cpd."user" = ?
 							AND cpd.version = ?
 						LEFT JOIN chuni_static_opts cso
 							ON dsn.opt = cso.id
 						LEFT JOIN cozynet_web_permissions dwp
-							ON dwp.user = ?
+							ON dwp."user" = ?
 						WHERE dsn.version <= ?
-							AND (cso.name IS NULL OR ((dwp.status = 1 OR cso.isEnable = 1) AND cso.name NOT IN ('A000', 'A283')))
+							AND (cso.name IS NULL OR ((dwp.status = 1 OR cso."isEnable" = true) AND cso.name NOT IN ('A000', 'A283')))
 							AND dsn.name != 'Linked VERSE'
 						ORDER BY
 							locked DESC,
-							dsn.stageId DESC
+							dsn."stageId" DESC
 					`,
 					[userId, version, userId, userId, version, userId, version]
 				)
@@ -440,11 +440,12 @@ const routes = new Hono()
 				const { userId } = c.payload
 				const { stageId } = c.req.param()
 
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
-						INSERT IGNORE INTO chuni_item_item
-							(user, itemId, itemKind, stock, isValid)
-						VALUES (?, ?, 13, 1, 1)
+						INSERT INTO chuni_item_item
+							("user", "itemId", "itemKind", stock, "isValid")
+						VALUES (?, ?, 13, 1, true)
+						ON CONFLICT DO NOTHING
 					`,
 					[userId, stageId]
 				)

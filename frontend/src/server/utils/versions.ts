@@ -1,33 +1,33 @@
 import { HTTPException } from "hono/http-exception"
-import type { PoolConnection, RowDataPacket } from "mysql2/promise"
 
 import { DB, DaphnisUserOptionVersionKey } from "@/app/shared/types"
 
 import { GameVersions } from "../types/jwt"
+import type { Connection, Row } from "@/server/db"
 
 const getInitVersion = async (
 	userId: number,
 	versionKey: DaphnisUserOptionVersionKey,
-	conn: PoolConnection
+	conn: Connection
 ): Promise<number> => {
 	switch (versionKey) {
 		case DaphnisUserOptionVersionKey.Chunithm: {
-			const [rows] = await conn.execute<({ version: number } & RowDataPacket)[]>(
-				`SELECT MAX(version) AS version FROM chuni_profile_data WHERE user = ?`,
+			const [rows] = await conn.execute<({ version: number } & Row)[]>(
+				`SELECT MAX(version) AS version FROM chuni_profile_data WHERE "user" = ?`,
 				[userId]
 			)
 			return rows[0]?.version ?? -1
 		}
 		case DaphnisUserOptionVersionKey.Ongeki: {
-			const [rows] = await conn.execute<({ version: number } & RowDataPacket)[]>(
-				`SELECT MAX(version) AS version FROM ongeki_profile_data WHERE user = ?`,
+			const [rows] = await conn.execute<({ version: number } & Row)[]>(
+				`SELECT MAX(version) AS version FROM ongeki_profile_data WHERE "user" = ?`,
 				[userId]
 			)
 			return rows[0]?.version ?? -1
 		}
 		case DaphnisUserOptionVersionKey.MaimaiDX: {
-			const [rows] = await conn.execute<({ version: number } & RowDataPacket)[]>(
-				`SELECT MAX(version) AS version FROM mai2_profile_detail WHERE user = ?`,
+			const [rows] = await conn.execute<({ version: number } & Row)[]>(
+				`SELECT MAX(version) AS version FROM mai2_profile_detail WHERE "user" = ?`,
 				[userId]
 			)
 			return rows[0]?.version ?? -1
@@ -43,15 +43,15 @@ const getInitVersion = async (
  * Retrieves the set of user game versions.
  * Defaults a version to -1 if not set.
  */
-export const getUserGameVersions = async (userId: number, conn: PoolConnection): Promise<GameVersions> => {
+export const getUserGameVersions = async (userId: number, conn: Connection): Promise<GameVersions> => {
 	try {
 		const versionKeys = Object.values(DaphnisUserOptionVersionKey)
-		const [rows] = await conn.execute<(DB.DaphnisUserOption & RowDataPacket)[]>(
+		const [rows] = await conn.execute<(DB.DaphnisUserOption & Row)[]>(
 			`
-                SELECT \`key\`, value
+                SELECT "key", value
                 FROM cozynet_user_option
-                WHERE user = ?
-                    AND \`key\` IN (
+                WHERE "user" = ?
+                    AND "key" IN (
                         ${versionKeys.map(key => `'${key}'`).join(",")}
                     )
             `,
@@ -64,8 +64,8 @@ export const getUserGameVersions = async (userId: number, conn: PoolConnection):
 		// Insert missing version keys
 		for (const key of missingVersionKeys) {
 			const version = await getInitVersion(userId, key, conn)
-			rows.push({ key, value: version } as DB.DaphnisUserOption & RowDataPacket)
-			await conn.execute(`INSERT INTO cozynet_user_option (user, \`key\`, value) VALUES (?, ?, ?)`, [
+			rows.push({ key, value: version } as DB.DaphnisUserOption & Row)
+			await conn.execute(`INSERT INTO cozynet_user_option ("user", "key", value) VALUES (?, ?, ?)`, [
 				userId,
 				key,
 				version

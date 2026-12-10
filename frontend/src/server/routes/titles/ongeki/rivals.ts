@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 const OngekiRivalsRoutes = new Hono()
 	.post(
@@ -20,9 +20,9 @@ const OngekiRivalsRoutes = new Hono()
 				const userId = c.payload.userId
 				const { rivalUserId } = c.req.valid("json")
 
-				const [results] = await db.execute<ResultSetHeader>(
+				const [results] = await db.execute<ResultHeader>(
 					`
-						INSERT INTO ongeki_profile_rival (user, rivalUserId)
+						INSERT INTO ongeki_profile_rival ("user", "rivalUserId")
 						VALUES (?, ?)
 					`,
 					[userId, rivalUserId]
@@ -49,10 +49,10 @@ const OngekiRivalsRoutes = new Hono()
 				const userId = c.payload.userId
 				const { rivalUserId } = c.req.valid("json")
 
-				const [results] = await db.execute<ResultSetHeader>(
+				const [results] = await db.execute<ResultHeader>(
 					`
 						DELETE FROM ongeki_profile_rival
-         				WHERE user = ? AND rivalUserId = ?
+         				WHERE "user" = ? AND "rivalUserId" = ?
 					`,
 					[userId, rivalUserId]
 				)
@@ -70,11 +70,11 @@ const OngekiRivalsRoutes = new Hono()
 		try {
 			const userId = c.payload.userId
 
-			const [results] = await db.execute<({ rivalUserId: number } & RowDataPacket)[]>(
+			const [results] = await db.execute<({ rivalUserId: number } & Row)[]>(
 				`
-					SELECT rivalUserId
+					SELECT "rivalUserId"
          			FROM ongeki_profile_rival
-         			WHERE user = ?
+         			WHERE "user" = ?
 				`,
 				[userId]
 			)
@@ -90,25 +90,25 @@ const OngekiRivalsRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<({ rivalId: number; isMutual: number } & RowDataPacket)[]>(
+			const [results] = await db.execute<({ rivalId: number; isMutual: number } & Row)[]>(
 				`
 					SELECT
-						r1.rivalUserId AS rivalId,
+						r1."rivalUserId" AS "rivalId",
 						CASE
 							WHEN EXISTS (
 							SELECT 1
 							FROM ongeki_profile_rival AS r2
-							WHERE r2.user = r1.rivalUserId
-								AND r2.rivalUserId = r1.user
+							WHERE r2."user" = r1."rivalUserId"
+								AND r2."rivalUserId" = r1."user"
 							) THEN 1
 							ELSE 0
-						END AS isMutual
+						END AS "isMutual"
 					FROM ongeki_profile_rival AS r1
-					WHERE r1.user = ?
+					WHERE r1."user" = ?
 						AND EXISTS (
 							SELECT 1
 							FROM ongeki_profile_data AS opd
-							WHERE opd.user = r1.rivalUserId
+							WHERE opd."user" = r1."rivalUserId"
 								AND opd.version = ?
 						)
 				`,
@@ -126,14 +126,14 @@ const OngekiRivalsRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<({ id: number; username: string } & RowDataPacket)[]>(
+			const [results] = await db.execute<({ id: number; username: string } & Row)[]>(
 				`
 					SELECT
-          				user AS id,
-          				userName AS username
+          				"user" AS id,
+          				"userName" AS username
          			FROM ongeki_profile_data
          			WHERE version = ?
-         			AND user != ?
+         			AND "user" != ?
 				`,
 				[version, userId]
 			)
@@ -149,14 +149,14 @@ const OngekiRivalsRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [result] = await db.execute<({ rivalCount: number } & RowDataPacket)[]>(
-				`SELECT COUNT(*) AS rivalCount
+			const [result] = await db.execute<({ rivalCount: number } & Row)[]>(
+				`SELECT COUNT(*) AS "rivalCount"
          FROM ongeki_profile_rival AS opr
-         WHERE opr.user = ?
+         WHERE opr."user" = ?
          	AND EXISTS (
          		SELECT 1
          		FROM ongeki_profile_data AS opd
-         		WHERE opd.user = opr.rivalUserId
+         		WHERE opd."user" = opr."rivalUserId"
          			AND opd.version = ?
          	)`,
 				[userId, version]

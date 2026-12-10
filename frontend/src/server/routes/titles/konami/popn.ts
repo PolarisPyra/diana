@@ -1,26 +1,26 @@
 import { Hono } from "hono"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { DB, DaphnisUserOptionKey } from "@/app/shared/types"
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 const PopnStaticMusic = new Hono().get("music", async c => {
 	try {
-		const [results] = await db.execute<(DB.PopnStaticMusic & RowDataPacket)[]>(`
+		const [results] = await db.execute<(DB.PopnStaticMusic & Row)[]>(`
 			SELECT m.*
 			FROM popn_static_music m
 			INNER JOIN (
-				SELECT songId, chartId, MAX(version) AS maxVersion
+				SELECT "songId", "chartId", MAX(version) AS "maxVersion"
 				FROM popn_static_music
-				GROUP BY songId, chartId
+				GROUP BY "songId", "chartId"
 			) latest
-				ON latest.songId = m.songId
-				AND latest.chartId = m.chartId
-				AND latest.maxVersion = m.version
-			ORDER BY m.songId, m.chartId
+				ON latest."songId" = m."songId"
+				AND latest."chartId" = m."chartId"
+				AND latest."maxVersion" = m.version
+			ORDER BY m."songId", m."chartId"
 		`)
 
 		return c.json(results)
@@ -32,7 +32,7 @@ const PopnStaticMusic = new Hono().get("music", async c => {
 const PopnProfileRoutes = new Hono().get("playlog", async c => {
 	try {
 		const { userId } = c.payload
-		const [results] = await db.execute<(DB.PopnPlaylog & RowDataPacket)[]>(
+		const [results] = await db.execute<(DB.PopnPlaylog & Row)[]>(
 			`
 			SELECT
 				p.*,
@@ -42,19 +42,19 @@ const PopnProfileRoutes = new Hono().get("playlog", async c => {
 				m.genre,
 				m.category,
 				m.difficulty,
-				m.chartId
+				m."chartId"
 			FROM popn_playlog p
 			LEFT JOIN (
-				SELECT songId, chartId, MAX(version) AS maxVersion
+				SELECT "songId", "chartId", MAX(version) AS "maxVersion"
 				FROM popn_static_music
-				GROUP BY songId, chartId
+				GROUP BY "songId", "chartId"
 			) latest
-				ON latest.songId = p.music_num
-				AND latest.chartId = p.sheet_num
+				ON latest."songId" = p.music_num
+				AND latest."chartId" = p.sheet_num
 			LEFT JOIN popn_static_music m
-				ON m.songId = latest.songId
-				AND m.chartId = latest.chartId
-				AND m.version = latest.maxVersion
+				ON m."songId" = latest."songId"
+				AND m."chartId" = latest."chartId"
+				AND m.version = latest."maxVersion"
 			WHERE p.user_id = ?
 			ORDER BY p.playdate DESC, p.id DESC
 		`,
@@ -113,8 +113,8 @@ const PopnSettingsRoutes = new Hono()
 		try {
 			const { userId } = c.payload
 			const keys = Object.values(popnSettings).map(setting => setting.key)
-			const [rows] = await db.execute<(Pick<DB.DaphnisUserOption, "key" | "value"> & RowDataPacket)[]>(
-				`SELECT \`key\`, value FROM cozynet_user_option WHERE user = ? AND \`key\` IN (${keys.map(() => "?").join(", ")})`,
+			const [rows] = await db.execute<(Pick<DB.DaphnisUserOption, "key" | "value"> & Row)[]>(
+				`SELECT "key", value FROM cozynet_user_option WHERE "user" = ? AND "key" IN (${keys.map(() => "?").join(", ")})`,
 				[userId, ...keys]
 			)
 			const values = new Map(rows.map(row => [row.key, Number(row.value)]))
@@ -145,13 +145,13 @@ const PopnSettingsRoutes = new Hono()
 			for (const [name, value] of settingEntries) {
 				const definition = popnSettings[name]
 				const storedValue = typeof value === "boolean" ? (value ? 1 : 0) : value
-				const [update] = await db.execute<ResultSetHeader>(
-					"UPDATE cozynet_user_option SET value = ? WHERE user = ? AND `key` = ?",
+				const [update] = await db.execute<ResultHeader>(
+					`UPDATE cozynet_user_option SET value = ? WHERE "user" = ? AND key = ?`,
 					[storedValue, userId, definition.key]
 				)
 
 				if (update.affectedRows === 0) {
-					await db.execute<ResultSetHeader>("INSERT INTO cozynet_user_option (user, `key`, value) VALUES (?, ?, ?)", [
+					await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", key, value) VALUES (?, ?, ?)`, [
 						userId,
 						definition.key,
 						storedValue
@@ -167,8 +167,8 @@ const PopnSettingsRoutes = new Hono()
 	.get("/forceUnlock", async c => {
 		try {
 			const { userId } = c.payload
-			const [rows] = await db.execute<(Pick<DB.DaphnisUserOption, "value"> & RowDataPacket)[]>(
-				"SELECT value FROM cozynet_user_option WHERE user = ? AND `key` = ?",
+			const [rows] = await db.execute<(Pick<DB.DaphnisUserOption, "value"> & Row)[]>(
+				`SELECT value FROM cozynet_user_option WHERE "user" = ? AND key = ?`,
 				[userId, DaphnisUserOptionKey.PopnForceUnlockSongs]
 			)
 
@@ -182,13 +182,13 @@ const PopnSettingsRoutes = new Hono()
 			const { userId } = c.payload
 			const { enabled } = c.req.valid("json")
 			const value = enabled ? 1 : 0
-			const [update] = await db.execute<ResultSetHeader>(
-				"UPDATE cozynet_user_option SET value = ? WHERE user = ? AND `key` = ?",
+			const [update] = await db.execute<ResultHeader>(
+				`UPDATE cozynet_user_option SET value = ? WHERE "user" = ? AND key = ?`,
 				[value, userId, DaphnisUserOptionKey.PopnForceUnlockSongs]
 			)
 
 			if (update.affectedRows === 0) {
-				await db.execute<ResultSetHeader>("INSERT INTO cozynet_user_option (user, `key`, value) VALUES (?, ?, ?)", [
+				await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", key, value) VALUES (?, ?, ?)`, [
 					userId,
 					DaphnisUserOptionKey.PopnForceUnlockSongs,
 					value

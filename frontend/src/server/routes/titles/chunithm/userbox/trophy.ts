@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface TrophyItem {
 	trophyId: number
@@ -31,31 +31,31 @@ const routes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [result] = await db.execute<RowDataPacket[]>(
+			const [result] = await db.execute<Row[]>(
 				`
                 SELECT DISTINCT
-                    dst.trophyId,
+                    dst."trophyId",
                     dst.name as label,
-                    dst.imagePath,
-                    dst.rareType AS trophyRareType,
+                    dst."imagePath",
+                    dst."rareType" AS "trophyRareType",
 					CASE
-						WHEN dst.trophyId = cpd.trophyId THEN "main"
-						WHEN dst.trophyId = cpd.trophyIdSub1 THEN "sub1"
-						WHEN dst.trophyId = cpd.trophyIdSub2 THEN "sub2"
+						WHEN dst."trophyId" = cpd."trophyId" THEN 'main'
+						WHEN dst."trophyId" = cpd."trophyIdSub1" THEN 'sub1'
+						WHEN dst."trophyId" = cpd."trophyIdSub2" THEN 'sub2'
 						ELSE null
 					END as slot,
 					FALSE as locked
                 FROM cozynet_static_chuni_trophy dst
-                INNER JOIN chuni_profile_data cpd ON cpd.user = ? AND (
-						cpd.trophyId = dst.trophyId
-					OR  cpd.trophyIdSub1 = dst.trophyId
-					OR  cpd.trophyIdSub2 = dst.trophyId
+                INNER JOIN chuni_profile_data cpd ON cpd."user" = ? AND (
+						cpd."trophyId" = dst."trophyId"
+					OR  cpd."trophyIdSub1" = dst."trophyId"
+					OR  cpd."trophyIdSub2" = dst."trophyId"
 				)
                 LEFT JOIN chuni_static_opts cso ON dst.opt = cso.id
-                LEFT JOIN cozynet_web_permissions dwp ON dwp.user = ?
+                LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
                 WHERE cpd.version = ?
 				  AND dst.version <= ?
-				  AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+				  AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
                 `,
 				[userId, userId, version, version]
 			)
@@ -86,10 +86,10 @@ const routes = new Hono()
 
 				// Check if user owns this trophy (trophy ID 0 is always owned - means no trophy)
 				if (trophyId !== 0) {
-					const [ownership] = await db.execute<RowDataPacket[]>(
+					const [ownership] = await db.execute<Row[]>(
 						`
                         SELECT 1 FROM chuni_item_item
-                        WHERE user = ? AND itemId = ? AND itemKind = 3
+                        WHERE "user" = ? AND "itemId" = ? AND "itemKind" = 3
                     `,
 						[userId, trophyId]
 					)
@@ -113,17 +113,17 @@ const routes = new Hono()
 						break
 				}
 				// Update profile
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
                     UPDATE chuni_profile_data
                     SET ${equipColumn} =
 						(
 							CASE
 								WHEN ${equipColumn} = ? THEN null
-								ELSE ?
+								ELSE ?::int
 							END
 						)
-                    WHERE user = ? AND version = ?
+                    WHERE "user" = ? AND version = ?
                 `,
 					[trophyId, trophyId, userId, version]
 				)
@@ -169,39 +169,39 @@ const routes = new Hono()
 
 				const query = `
                     SELECT
-                        dst.trophyId,
+                        dst."trophyId",
                         dst.name AS label,
-                        dst.imagePath,
-                        dst.rareType AS trophyRareType,
+                        dst."imagePath",
+                        dst."rareType" AS "trophyRareType",
                         dst.version,
                         CASE
-                            WHEN cii.user IS NULL AND dst.trophyId != 0 THEN 1
+                            WHEN cii."user" IS NULL AND dst."trophyId" != 0 THEN 1
                             ELSE 0
                         END AS locked,
                         CASE
-                            WHEN cpd.trophyId = dst.trophyId THEN 1
+                            WHEN cpd."trophyId" = dst."trophyId" THEN 1
                             ELSE 0
                         END AS equipped,
                         COUNT(*) OVER() AS total_count
                     FROM cozynet_static_chuni_trophy dst
                     LEFT JOIN chuni_item_item cii
-                        ON cii.itemId = dst.trophyId
-                        AND cii.user = ?
-                        AND cii.itemKind = 3
+                        ON cii."itemId" = dst."trophyId"
+                        AND cii."user" = ?
+                        AND cii."itemKind" = 3
                     LEFT JOIN chuni_profile_data cpd
-                        ON cpd.user = ?
+                        ON cpd."user" = ?
                         AND cpd.version = ?
-                        AND cpd.trophyId = dst.trophyId
+                        AND cpd."trophyId" = dst."trophyId"
                     LEFT JOIN chuni_static_opts cso ON dst.opt = cso.id
-                    LEFT JOIN cozynet_web_permissions dwp ON dwp.user = ?
+                    LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
                 WHERE dst.version <= ?
-                        AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)${additionalWhere}
+                        AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)${additionalWhere}
                     ORDER BY
                         locked ASC,
-                        dst.trophyId DESC
+                        dst."trophyId" DESC
                 `
 
-				const [items] = await db.execute<(TrophyItem & { total_count: number } & RowDataPacket)[]>(query, params)
+				const [items] = await db.execute<(TrophyItem & { total_count: number } & Row)[]>(query, params)
 
 				const totalCount = items.length > 0 ? items[0].total_count : 0
 
@@ -221,9 +221,9 @@ const routes = new Hono()
 			const { id } = c.req.param()
 
 			// Add trophy to user's inventory
-			await db.execute<ResultSetHeader>(
-				`INSERT IGNORE INTO chuni_item_item (user, itemId, itemKind, stock, isValid)
-                VALUES (?, ?, 3, 1, 1)`,
+			await db.execute<ResultHeader>(
+				`INSERT INTO chuni_item_item ("user", "itemId", "itemKind", stock, "isValid")
+                VALUES (?, ?, 3, 1, true) ON CONFLICT DO NOTHING`,
 				[userId, id]
 			)
 

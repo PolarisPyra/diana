@@ -1,10 +1,10 @@
 import { Hono } from "hono"
-import type { ResultSetHeader } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader } from "@/server/db"
 
 const UsernameRoutes = new Hono().post(
 	"update",
@@ -19,11 +19,11 @@ const UsernameRoutes = new Hono().post(
 			const { userName } = c.req.valid("json")
 			const version = versions.ongeki_version
 
-			const [update] = await db.execute<ResultSetHeader>(
+			const [update] = await db.execute<ResultHeader>(
 				`
            UPDATE ongeki_profile_data
-           SET userName = ?
-           WHERE user = ?
+           SET "userName" = ?
+           WHERE "user" = ?
            AND version = ?`,
 				[userName, userId, version]
 			)

@@ -1,0 +1,34 @@
+[Unit]
+Description=Cozynet web frontend API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cozynet
+Group=cozynet
+WorkingDirectory=/opt/cozynet/current
+EnvironmentFile=/etc/cozynet/cozynet.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --enable-source-maps build/server.js
+Restart=on-failure
+RestartSec=2
+
+# Hardening: the service only reads its release and talks to the network.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=384M
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

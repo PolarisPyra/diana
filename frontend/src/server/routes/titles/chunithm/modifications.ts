@@ -1,11 +1,11 @@
 import { Hono } from "hono"
-import type { ResultSetHeader } from "mysql2"
 import { z } from "zod"
 
 import db from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { DaphnisUserOptionKey } from "@/app/shared/types"
+import type { ResultHeader } from "@/server/db"
 
 const ChunithmModsRoutes = new Hono()
 
@@ -21,17 +21,17 @@ const ChunithmModsRoutes = new Hono()
 				const { userId } = c.payload
 				const { value } = c.req.valid("json")
 
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`
 					UPDATE cozynet_user_option
              		SET value = ?
-		    		WHERE user = ? AND \`key\` = '${DaphnisUserOptionKey.UnlockAllSongs}'
+		    		WHERE "user" = ? AND "key" = '${DaphnisUserOptionKey.UnlockAllSongs}'
 				`,
 					[value, userId]
 				)
 
 				if (update.affectedRows === 0) {
-					await db.execute<ResultSetHeader>(`INSERT INTO cozynet_user_option (user, \`key\`, value) VALUES (?, ?, ?)`, [
+					await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", "key", value) VALUES (?, ?, ?)`, [
 						userId,
 						DaphnisUserOptionKey.UnlockAllSongs,
 						value
@@ -57,17 +57,17 @@ const ChunithmModsRoutes = new Hono()
 				const { userId } = c.payload
 				const { value } = c.req.valid("json")
 
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`
 					UPDATE cozynet_user_option
              		SET value = ?
-             		WHERE user = ? AND \`key\` = '${DaphnisUserOptionKey.UnlockAllSongs}'
+             		WHERE "user" = ? AND "key" = '${DaphnisUserOptionKey.UnlockAllSongs}'
 				`,
 					[value, userId]
 				)
 
 				if (update.affectedRows === 0) {
-					await db.execute<ResultSetHeader>(`INSERT INTO cozynet_user_option (user, \`key\`, value) VALUES (?, ?, ?)`, [
+					await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", "key", value) VALUES (?, ?, ?)`, [
 						userId,
 						DaphnisUserOptionKey.UnlockAllSongs,
 						value
@@ -93,17 +93,17 @@ const ChunithmModsRoutes = new Hono()
 				const { userId } = c.payload
 				const { value } = c.req.valid("json")
 
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`
 					UPDATE cozynet_user_option
              		SET value = ?
-             		WHERE user = ? AND \`key\` = '${DaphnisUserOptionKey.MaxTickets}'
+             		WHERE "user" = ? AND "key" = '${DaphnisUserOptionKey.MaxTickets}'
 				`,
 					[value, userId]
 				)
 
 				if (update.affectedRows === 0) {
-					await db.execute<ResultSetHeader>(`INSERT INTO cozynet_user_option (user, \`key\`, value) VALUES (?, ?, ?)`, [
+					await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", "key", value) VALUES (?, ?, ?)`, [
 						userId,
 						DaphnisUserOptionKey.MaxTickets,
 						value
@@ -129,17 +129,17 @@ const ChunithmModsRoutes = new Hono()
 				const { userId } = c.payload
 				const { value } = c.req.valid("json")
 
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`
 					UPDATE cozynet_user_option
              		SET value = ?
-             		WHERE user = ? AND \`key\` = '${DaphnisUserOptionKey.MaxTickets}'
+             		WHERE "user" = ? AND "key" = '${DaphnisUserOptionKey.MaxTickets}'
 				`,
 					[value, userId]
 				)
 
 				if (update.affectedRows === 0) {
-					await db.execute<ResultSetHeader>(`INSERT INTO cozynet_user_option (user, \`key\`, value) VALUES (?, ?, ?)`, [
+					await db.execute<ResultHeader>(`INSERT INTO cozynet_user_option ("user", "key", value) VALUES (?, ?, ?)`, [
 						userId,
 						DaphnisUserOptionKey.MaxTickets,
 						value

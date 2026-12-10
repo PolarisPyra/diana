@@ -1,10 +1,10 @@
 import { MiddlewareHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { RowDataPacket } from "mysql2"
 
 import { db } from "../db"
 import { UserMeta } from "../types/jwt"
 import { passwordFingerprint } from "../utils/cookie"
+import type { Row } from "@/server/db"
 
 declare module "hono" {
 	interface Context {
@@ -31,10 +31,10 @@ export const jwtPayloadMiddleware = (): MiddlewareHandler => {
 
 		if (payload.userId) {
 			const [users] = await db.execute<
-				({ permissions: number | null; password: string | null; banned: number } & RowDataPacket)[]
+				({ permissions: number | null; password: string | null; banned: number } & Row)[]
 			>(
 				`SELECT permissions, password,
-					EXISTS (SELECT 1 FROM aime_card WHERE user = aime_user.id AND is_banned = 1) AS banned
+					EXISTS (SELECT 1 FROM aime_card WHERE "user" = aime_user.id AND is_banned = true) AS banned
 				FROM aime_user WHERE id = ?`,
 				[payload.userId]
 			)

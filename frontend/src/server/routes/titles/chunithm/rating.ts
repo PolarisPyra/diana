@@ -1,9 +1,9 @@
 import { Hono } from "hono"
-import type { RowDataPacket } from "mysql2"
 
 import { db } from "@/server/db"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { DB } from "@/app/shared/types"
+import type { Row } from "@/server/db"
 
 // includes joined tables
 type ExtendedChuniProfileRating = DB.ChuniProfileRating & {
@@ -30,56 +30,56 @@ const UserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [results] = await db.execute<(ExtendedChuniProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedChuniProfileRating & Row)[]>(
 				`SELECT
-					r.musicId,
-					r.difficultId,
+					r."musicId",
+					r."difficultId",
 					r.version,
 					r.type,
 					r.index,
 					r.score,
-					b.isFullCombo,
-					b.isAllJustice,
-					b.fullChain,
+					b."isFullCombo",
+					b."isAllJustice",
+					b."fullChain",
 					m.title,
 					m.artist,
 					m.level,
 					m.genre,
-					m.chartId,
-					m.jacketPath,
-					csp.userPlayDate,
-					csp.fullChainKind,
-					csp.isClear,
-					csp.skillId,
-					csp.isNewRecord
+					m."chartId",
+					m."jacketPath",
+					csp."userPlayDate",
+					csp."fullChainKind",
+					csp."isClear",
+					csp."skillId",
+					csp."isNewRecord"
 				FROM chuni_profile_rating r
 				JOIN chuni_score_best b
-					ON r.musicId = b.musicId
-					AND r.difficultId = b.level
-					AND b.user = r.user
+					ON r."musicId" = b."musicId"
+					AND r."difficultId" = b.level
+					AND b."user" = r."user"
 				JOIN chuni_static_music m
-					ON r.musicId = m.songId
-					AND r.difficultId = m.chartId
+					ON r."musicId" = m."songId"
+					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
 				LEFT JOIN (
 					SELECT
-						musicId,
+						"musicId",
 						level,
-						user,
+						"user",
 						score,
-						userPlayDate,
-						fullChainKind,
-						isClear,
-						skillId,
-						isNewRecord,
-						ROW_NUMBER() OVER (PARTITION BY musicId, level, user, score ORDER BY userPlayDate DESC) as rn
+						"userPlayDate",
+						"fullChainKind",
+						"isClear",
+						"skillId",
+						"isNewRecord",
+						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
 					FROM chuni_score_playlog
-				) csp ON csp.musicId = r.musicId
-					AND csp.level = r.difficultId
-					AND csp.user = r.user
+				) csp ON csp."musicId" = r."musicId"
+					AND csp.level = r."difficultId"
+					AND csp."user" = r."user"
 					AND csp.score = r.score
 					AND csp.rn = 1
-				WHERE r.user = ?
+				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseHotList'
 					AND r.version = ?
 				ORDER BY r.index`,
@@ -96,56 +96,56 @@ const UserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [results] = await db.execute<(ExtendedChuniProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedChuniProfileRating & Row)[]>(
 				`SELECT
-					r.musicId,
-					r.difficultId,
+					r."musicId",
+					r."difficultId",
 					r.version,
 					r.type,
 					r.index,
 					r.score,
-					b.isFullCombo,
-					b.isAllJustice,
-					b.fullChain,
+					b."isFullCombo",
+					b."isAllJustice",
+					b."fullChain",
 					m.title,
 					m.artist,
 					m.level,
 					m.genre,
-					m.chartId,
-					m.jacketPath,
-					csp.userPlayDate,
-					csp.fullChainKind,
-					csp.isClear,
-					csp.skillId,
-					csp.isNewRecord
+					m."chartId",
+					m."jacketPath",
+					csp."userPlayDate",
+					csp."fullChainKind",
+					csp."isClear",
+					csp."skillId",
+					csp."isNewRecord"
 				FROM chuni_profile_rating r
 				JOIN chuni_score_best b
-					ON r.musicId = b.musicId
-					AND r.difficultId = b.level
-					AND b.user = r.user
+					ON r."musicId" = b."musicId"
+					AND r."difficultId" = b.level
+					AND b."user" = r."user"
 				JOIN chuni_static_music m
-					ON r.musicId = m.songId
-					AND r.difficultId = m.chartId
+					ON r."musicId" = m."songId"
+					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
 				LEFT JOIN (
 					SELECT
-						musicId,
+						"musicId",
 						level,
-						user,
+						"user",
 						score,
-						userPlayDate,
-						fullChainKind,
-						isClear,
-						skillId,
-						isNewRecord,
-						ROW_NUMBER() OVER (PARTITION BY musicId, level, user, score ORDER BY userPlayDate DESC) as rn
+						"userPlayDate",
+						"fullChainKind",
+						"isClear",
+						"skillId",
+						"isNewRecord",
+						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
 					FROM chuni_score_playlog
-				) csp ON csp.musicId = r.musicId
-					AND csp.level = r.difficultId
-					AND csp.user = r.user
+				) csp ON csp."musicId" = r."musicId"
+					AND csp.level = r."difficultId"
+					AND csp."user" = r."user"
 					AND csp.score = r.score
 					AND csp.rn = 1
-				WHERE r.user = ?
+				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseList'
 					AND r.version = ?
 				ORDER BY r.index`,
@@ -161,56 +161,56 @@ const UserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [results] = await db.execute<(ExtendedChuniProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedChuniProfileRating & Row)[]>(
 				`SELECT
-					r.musicId,
+					r."musicId",
 					r.score,
-					r.difficultId,
+					r."difficultId",
 					r.version,
 					r.type,
 					r.index,
-					b.isFullCombo,
-					b.isAllJustice,
-					b.fullChain,
+					b."isFullCombo",
+					b."isAllJustice",
+					b."fullChain",
 					m.title,
 					m.artist,
 					m.level,
 					m.genre,
-					m.chartId,
-					m.jacketPath,
-					csp.userPlayDate,
-					csp.fullChainKind,
-					csp.isClear,
-					csp.skillId,
-					csp.isNewRecord
+					m."chartId",
+					m."jacketPath",
+					csp."userPlayDate",
+					csp."fullChainKind",
+					csp."isClear",
+					csp."skillId",
+					csp."isNewRecord"
 				FROM chuni_profile_rating r
 				JOIN chuni_score_best b
-					ON r.musicId = b.musicId
-					AND r.difficultId = b.level
-					AND b.user = r.user
+					ON r."musicId" = b."musicId"
+					AND r."difficultId" = b.level
+					AND b."user" = r."user"
 				JOIN chuni_static_music m
-					ON r.musicId = m.songId
-					AND r.difficultId = m.chartId
+					ON r."musicId" = m."songId"
+					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
 				LEFT JOIN (
 					SELECT
-						musicId,
+						"musicId",
 						level,
-						user,
+						"user",
 						score,
-						userPlayDate,
-						fullChainKind,
-						isClear,
-						skillId,
-						isNewRecord,
-						ROW_NUMBER() OVER (PARTITION BY musicId, level, user, score ORDER BY userPlayDate DESC) as rn
+						"userPlayDate",
+						"fullChainKind",
+						"isClear",
+						"skillId",
+						"isNewRecord",
+						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
 					FROM chuni_score_playlog
-				) csp ON csp.musicId = r.musicId
-					AND csp.level = r.difficultId
-					AND csp.user = r.user
+				) csp ON csp."musicId" = r."musicId"
+					AND csp.level = r."difficultId"
+					AND csp."user" = r."user"
 					AND csp.score = r.score
 					AND csp.rn = 1
-				WHERE r.user = ?
+				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseNewList'
 					AND r.version = ?
 				ORDER BY r.index`,
@@ -229,56 +229,56 @@ const UserRatingFramesRoutes = new Hono()
 
 			const typeFilter = Number(version) >= 17 ? "userRatingBaseNewNextList" : "userRatingBaseNextList"
 
-			const [results] = await db.execute<(ExtendedChuniProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedChuniProfileRating & Row)[]>(
 				`SELECT
-					r.musicId,
+					r."musicId",
 					r.score,
-					r.difficultId,
+					r."difficultId",
 					r.version,
 					r.type,
 					r.index,
-					b.isFullCombo,
-					b.isAllJustice,
+					b."isFullCombo",
+					b."isAllJustice",
 					m.title,
 					m.artist,
 					m.level,
 					m.genre,
-					m.chartId,
-					m.jacketPath,
-					csp.userPlayDate,
-					csp.fullChainKind,
-					csp.isClear,
-					csp.skillId,
-					b.fullChain,
-					csp.isNewRecord
+					m."chartId",
+					m."jacketPath",
+					csp."userPlayDate",
+					csp."fullChainKind",
+					csp."isClear",
+					csp."skillId",
+					b."fullChain",
+					csp."isNewRecord"
 				FROM chuni_profile_rating r
 				JOIN chuni_score_best b
-					ON r.musicId = b.musicId
-					AND r.difficultId = b.level
-					AND b.user = r.user
+					ON r."musicId" = b."musicId"
+					AND r."difficultId" = b.level
+					AND b."user" = r."user"
 				JOIN chuni_static_music m
-					ON r.musicId = m.songId
-					AND r.difficultId = m.chartId
+					ON r."musicId" = m."songId"
+					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
 				LEFT JOIN (
 					SELECT
-						musicId,
+						"musicId",
 						level,
-						user,
+						"user",
 						score,
-						userPlayDate,
-						fullChainKind,
-						isClear,
-						skillId,
-						isNewRecord,
-						ROW_NUMBER() OVER (PARTITION BY musicId, level, user, score ORDER BY userPlayDate DESC) as rn
+						"userPlayDate",
+						"fullChainKind",
+						"isClear",
+						"skillId",
+						"isNewRecord",
+						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
 					FROM chuni_score_playlog
-				) csp ON csp.musicId = r.musicId
-					AND csp.level = r.difficultId
-					AND csp.user = r.user
+				) csp ON csp."musicId" = r."musicId"
+					AND csp.level = r."difficultId"
+					AND csp."user" = r."user"
 					AND csp.score = r.score
 					AND csp.rn = 1
-				WHERE r.user = ?
+				WHERE r."user" = ?
 					AND r.type = ?
 					AND r.version = ?
 				ORDER BY r.index`,
@@ -296,10 +296,10 @@ const UserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [results] = await db.execute<(DB.ChuniProfileData & RowDataPacket)[]>(
-				`SELECT playerRating, highestRating
+			const [results] = await db.execute<(DB.ChuniProfileData & Row)[]>(
+				`SELECT "playerRating", "highestRating"
 				FROM chuni_profile_data
-				WHERE user = ?
+				WHERE "user" = ?
 				AND version = ?`,
 				[userId, version]
 			)

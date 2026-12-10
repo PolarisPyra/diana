@@ -1,11 +1,11 @@
 import { Hono } from "hono"
-import type { RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { DB } from "@/app/shared/types"
 import { db } from "@/server/db"
 import { validateParams, validateQuery } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Row } from "@/server/db"
 
 interface LeaderboardEntry {
 	userId: number
@@ -39,68 +39,68 @@ const OngekiScoreLeaderboardRoutes = new Hono().get(
 			const queryParams = c.req.valid("query")
 			const limit = Math.min(queryParams.limit || 100, 500)
 
-			const [results] = await db.execute<(LeaderboardEntry & RowDataPacket)[]>(
+			const [results] = await db.execute<(LeaderboardEntry & Row)[]>(
 				`
 					SELECT
-						osb.user as userId,
+						osb."user" as "userId",
 						COALESCE(
 							(
-								SELECT opd.userName
+								SELECT opd."userName"
 								FROM ongeki_profile_data opd
-								WHERE opd.user = osb.user
+								WHERE opd."user" = osb."user"
 								ORDER BY opd.version DESC
 								LIMIT 1
 							),
 							'Player'
 						) as username,
-						osb.techScoreMax as score,
-						osb.techScoreRank as rank,
-						osb.isFullCombo,
-						osb.isAllBreake as isAllBreak,
-						osb.isFullBell,
+						osb."techScoreMax" as score,
+						osb."techScoreRank" as rank,
+						osb."isFullCombo",
+						osb."isAllBreake" as "isAllBreak",
+						osb."isFullBell",
 						COALESCE(
 							(
-								SELECT MAX(osp.playDate)
+								SELECT to_char(MAX(osp."playDate"), 'YYYY-MM-DD HH24:MI:SS')
 								FROM ongeki_score_playlog osp
-								WHERE osp.user = osb.user
-									AND osp.musicId = osb.musicId
+								WHERE osp."user" = osb."user"
+									AND osp."musicId" = osb."musicId"
 									AND osp.level = osb.level
-									AND osp.techScore = osb.techScoreMax
+									AND osp."techScore" = osb."techScoreMax"
 							),
 							(
-								SELECT MAX(opd.lastPlayDate)
+								SELECT MAX(opd."lastPlayDate")
 								FROM ongeki_profile_data opd
-								WHERE opd.user = osb.user
+								WHERE opd."user" = osb."user"
 							)
-						) as playDate
+						) as "playDate"
 					FROM ongeki_score_best osb
-					WHERE osb.musicId = ?
+					WHERE osb."musicId" = ?
 						AND osb.level = ?
-						AND osb.techScoreMax > 0
-					ORDER BY osb.techScoreMax DESC
+						AND osb."techScoreMax" > 0
+					ORDER BY osb."techScoreMax" DESC
 					LIMIT ?
 				`,
 				[musicId, chartId, limit]
 			)
 
-			const [chartInfo] = await db.execute<(DB.OngekiStaticMusic & RowDataPacket)[]>(
+			const [chartInfo] = await db.execute<(DB.OngekiStaticMusic & Row)[]>(
 				`
 					SELECT
 						m.level,
 						title,
 						artist,
-						jacketPath
+						"jacketPath"
 					FROM ongeki_static_music m
 					INNER JOIN (
-						SELECT songId, chartId, MAX(version) AS latest_version
+						SELECT "songId", "chartId", MAX(version) AS latest_version
 						FROM ongeki_static_music
 						WHERE version <= ?
-						GROUP BY songId, chartId
+						GROUP BY "songId", "chartId"
 					) sv
-						ON m.songId = sv.songId
-						AND m.chartId = sv.chartId
+						ON m."songId" = sv."songId"
+						AND m."chartId" = sv."chartId"
 						AND m.version = sv.latest_version
-					WHERE m.songId = ? AND m.chartId = ?
+					WHERE m."songId" = ? AND m."chartId" = ?
 				`,
 				[version, musicId, chartId]
 			)

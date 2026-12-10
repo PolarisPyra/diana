@@ -1,11 +1,11 @@
 import { Hono } from "hono"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { DB } from "@/app/shared/types"
+import type { ResultHeader, Row } from "@/server/db"
 
 const FavoritesRoutes = new Hono()
 
@@ -26,8 +26,8 @@ const FavoritesRoutes = new Hono()
 
 				const version = versions.chunithm_version
 
-				const [insert] = await db.execute<ResultSetHeader>(
-					`INSERT INTO chuni_item_favorite (user, version, favId, favKind)
+				const [insert] = await db.execute<ResultHeader>(
+					`INSERT INTO chuni_item_favorite ("user", version, "favId", "favKind")
        		 VALUES (?, ?, ?, 1)`,
 					[userId, version, favId]
 				)
@@ -56,9 +56,9 @@ const FavoritesRoutes = new Hono()
 
 				const version = versions.chunithm_version
 
-				const [result] = await db.execute<ResultSetHeader>(
+				const [result] = await db.execute<ResultHeader>(
 					`DELETE FROM chuni_item_favorite
-       		 WHERE user = ? AND version = ? AND favId = ? AND favKind = 1`,
+       		 WHERE "user" = ? AND version = ? AND "favId" = ? AND "favKind" = 1`,
 					[userId, version, favId]
 				)
 
@@ -74,9 +74,9 @@ const FavoritesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.chunithm_version
 
-			const [results] = await db.execute<(DB.ChuniItemFavorite & RowDataPacket)[]>(
-				`SELECT favId FROM chuni_item_favorite
-         WHERE user = ? AND version = ? AND favKind = 1`,
+			const [results] = await db.execute<(DB.ChuniItemFavorite & Row)[]>(
+				`SELECT "favId" FROM chuni_item_favorite
+         WHERE "user" = ? AND version = ? AND "favKind" = 1`,
 				[userId, version]
 			)
 

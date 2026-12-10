@@ -1,8 +1,5 @@
 import { Hono } from "hono"
 import { DateTime } from "luxon"
-import type { RowDataPacket } from "mysql2"
-import type { ResultSetHeader } from "mysql2"
-import type { PoolConnection } from "mysql2/promise"
 import { z } from "zod"
 
 import { calculateChunithmRating } from "@/app/shared/utils/chunithm"
@@ -10,6 +7,7 @@ import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
 import type { DB } from "@/app/shared/types"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 
 const TACHI_CLASSES = [undefined, "DAN_I", "DAN_II", "DAN_III", "DAN_IV", "DAN_V", "DAN_INFINITE"] as const
 const TACHI_DIFFICULTIES = ["BASIC", "ADVANCED", "EXPERT", "MASTER", "ULTIMA"] as const
@@ -76,19 +74,19 @@ interface BatchManualImport {
 	}
 }
 
-type ExistingImportedScoreRow = RowDataPacket & {
+type ExistingImportedScoreRow = Row & {
 	musicId: number
 	level: number
 	score: number
 	timeAchieved: number | null
 }
 
-type ProfileRow = RowDataPacket & {
+type ProfileRow = Row & {
 	classEmblemBase: number | null
 	classEmblemMedal: number | null
 }
 
-type ExportPlaylogRow = RowDataPacket & {
+type ExportPlaylogRow = Row & {
 	userPlayDate: string | null
 	romVersion: string | null
 	musicId: number | null
@@ -155,7 +153,7 @@ type BestUpsertRow = [
 	scoreRank: number
 ]
 
-type ExecutableConnection = PoolConnection & {
+type ExecutableConnection = Connection & {
 	execute: <T = unknown>(sql: string, values?: unknown[]) => Promise<[T, unknown]>
 }
 
@@ -247,9 +245,9 @@ const ChunithmKamaitachiRoutes = new Hono()
 			const version = versions.chunithm_version
 
 			const [profileResults] = await db.execute<ProfileRow[]>(
-				`SELECT classEmblemBase, classEmblemMedal
+				`SELECT "classEmblemBase", "classEmblemMedal"
        FROM chuni_profile_data
-       WHERE user = ? AND version = ?`,
+       WHERE "user" = ? AND version = ?`,
 				[userId, version]
 			)
 
@@ -257,26 +255,26 @@ const ChunithmKamaitachiRoutes = new Hono()
 
 			const [playlogResults] = await db.execute<ExportPlaylogRow[]>(
 				`SELECT
-				p.userPlayDate as userPlayDate,
-				p.romVersion,
-				p.musicId,
+				p."userPlayDate" as "userPlayDate",
+				p."romVersion",
+				p."musicId",
 				p.level,
 				p.score,
-				p.maxCombo,
-				p.judgeGuilty,
-				p.judgeAttack,
-				p.judgeJustice,
-				p.judgeCritical,
-				p.judgeHeaven,
-				p.isFullCombo,
-				p.isAllJustice,
-				p.isClear,
-				s.categoryId AS skillCategoryId
+				p."maxCombo",
+				p."judgeGuilty",
+				p."judgeAttack",
+				p."judgeJustice",
+				p."judgeCritical",
+				p."judgeHeaven",
+				p."isFullCombo",
+				p."isAllJustice",
+				p."isClear",
+				MAX(s."categoryId") AS "skillCategoryId"
 			FROM chuni_score_playlog p
-			LEFT JOIN cozynet_static_chuni_skill s ON s.skillId = p.skillId
-			WHERE p.user = ?
+			LEFT JOIN cozynet_static_chuni_skill s ON s."skillId" = p."skillId"
+			WHERE p."user" = ?
 			GROUP BY p.id
-			ORDER BY userPlayDate DESC`,
+			ORDER BY "userPlayDate" DESC`,
 				[userId]
 			)
 
@@ -407,11 +405,11 @@ const ChunithmKamaitachiRoutes = new Hono()
 			const songIds = [...new Set(scores.map(score => score.songId))]
 
 			// Get levels for all songs to calculate ratings
-			const [staticRows] = await db.execute<(DB.ChuniStaticMusic & RowDataPacket)[]>(
-				`SELECT songId, chartId, level as chartLevel
+			const [staticRows] = await db.execute<(DB.ChuniStaticMusic & Row)[]>(
+				`SELECT "songId", "chartId", MAX(level) as "chartLevel"
 				FROM chuni_static_music
-				WHERE songId IN (${songIds.map(() => "?").join(",")})
-				GROUP BY songId, chartId`,
+				WHERE "songId" IN (${songIds.map(() => "?").join(",")})
+				GROUP BY "songId", "chartId"`,
 				songIds
 			)
 
@@ -421,13 +419,13 @@ const ChunithmKamaitachiRoutes = new Hono()
 
 			const [existingRows] = await conn.execute<ExistingImportedScoreRow[]>(
 				`SELECT
-					musicId,
+					"musicId",
 					level,
 					score,
-					UNIX_TIMESTAMP(userPlayDate) * 1000 AS timeAchieved
+					CASE WHEN "userPlayDate" ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN (EXTRACT(EPOCH FROM "userPlayDate"::timestamp) * 1000)::bigint END AS "timeAchieved"
 				FROM chuni_score_playlog
-				WHERE user = ?
-					AND musicId IN (${songIds.map(() => "?").join(", ")})`,
+				WHERE "user" = ?
+					AND "musicId" IN (${songIds.map(() => "?").join(", ")})`,
 				[userId, ...songIds]
 			)
 
@@ -535,27 +533,27 @@ const ChunithmKamaitachiRoutes = new Hono()
 					.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 					.join(", ")
 
-				const [result] = await conn.execute<ResultSetHeader>(
+				const [result] = await conn.execute<ResultHeader>(
 					`INSERT INTO chuni_score_playlog (
-					user,
-					musicId,
+					"user",
+					"musicId",
 					level,
 					score,
-					maxCombo,
-					judgeGuilty,
-					judgeAttack,
-					judgeJustice,
-					judgeCritical,
-					judgeHeaven,
-					isFullCombo,
-					isAllJustice,
-					isClear,
-					skillId,
-					fullChainKind,
-					playerRating,
-					userPlayDate,
-					playDate,
-					romVersion
+					"maxCombo",
+					"judgeGuilty",
+					"judgeAttack",
+					"judgeJustice",
+					"judgeCritical",
+					"judgeHeaven",
+					"isFullCombo",
+					"isAllJustice",
+					"isClear",
+					"skillId",
+					"fullChainKind",
+					"playerRating",
+					"userPlayDate",
+					"playDate",
+					"romVersion"
 				) VALUES ${valuePlaceholders}`,
 					chunk.flat()
 				)
@@ -568,33 +566,33 @@ const ChunithmKamaitachiRoutes = new Hono()
 			for (const chunk of chunkRows(rowsToUpsertBest)) {
 				const bestValuePlaceholders = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")
 
-				await conn.execute<ResultSetHeader>(
+				await conn.execute<ResultHeader>(
 					`INSERT INTO chuni_score_best (
-						user,
-						musicId,
+						"user",
+						"musicId",
 						level,
-						playCount,
-						scoreMax,
-						missCount,
-						maxComboCount,
-						isFullCombo,
-						isAllJustice,
-						isSuccess,
-						scoreRank
+						"playCount",
+						"scoreMax",
+						"missCount",
+						"maxComboCount",
+						"isFullCombo",
+						"isAllJustice",
+						"isSuccess",
+						"scoreRank"
 					) VALUES ${bestValuePlaceholders}
-					ON DUPLICATE KEY UPDATE
-						playCount = GREATEST(COALESCE(chuni_score_best.playCount, 0), VALUES(playCount)),
-						scoreRank = IF(VALUES(scoreMax) > COALESCE(chuni_score_best.scoreMax, 0), VALUES(scoreRank), chuni_score_best.scoreRank),
-						scoreMax = GREATEST(COALESCE(chuni_score_best.scoreMax, 0), VALUES(scoreMax)),
-						missCount = CASE
-							WHEN chuni_score_best.missCount IS NULL THEN VALUES(missCount)
-							WHEN VALUES(missCount) IS NULL THEN chuni_score_best.missCount
-							ELSE LEAST(chuni_score_best.missCount, VALUES(missCount))
+					ON CONFLICT ("user", "musicId", level) DO UPDATE SET
+						"playCount" = GREATEST(COALESCE(chuni_score_best."playCount", 0), EXCLUDED."playCount"),
+						"scoreRank" = CASE WHEN EXCLUDED."scoreMax" > COALESCE(chuni_score_best."scoreMax", 0) THEN EXCLUDED."scoreRank" ELSE chuni_score_best."scoreRank" END,
+						"scoreMax" = GREATEST(COALESCE(chuni_score_best."scoreMax", 0), EXCLUDED."scoreMax"),
+						"missCount" = CASE
+							WHEN chuni_score_best."missCount" IS NULL THEN EXCLUDED."missCount"
+							WHEN EXCLUDED."missCount" IS NULL THEN chuni_score_best."missCount"
+							ELSE LEAST(chuni_score_best."missCount", EXCLUDED."missCount")
 						END,
-						maxComboCount = GREATEST(COALESCE(chuni_score_best.maxComboCount, 0), COALESCE(VALUES(maxComboCount), 0)),
-						isFullCombo = GREATEST(COALESCE(chuni_score_best.isFullCombo, 0), VALUES(isFullCombo)),
-						isAllJustice = GREATEST(COALESCE(chuni_score_best.isAllJustice, 0), VALUES(isAllJustice)),
-						isSuccess = GREATEST(COALESCE(chuni_score_best.isSuccess, 0), VALUES(isSuccess))`,
+						"maxComboCount" = GREATEST(COALESCE(chuni_score_best."maxComboCount", 0), COALESCE(EXCLUDED."maxComboCount", 0)),
+						"isFullCombo" = GREATEST(COALESCE(chuni_score_best."isFullCombo", false), EXCLUDED."isFullCombo"),
+						"isAllJustice" = GREATEST(COALESCE(chuni_score_best."isAllJustice", false), EXCLUDED."isAllJustice"),
+						"isSuccess" = GREATEST(COALESCE(chuni_score_best."isSuccess", 0), EXCLUDED."isSuccess")`,
 					chunk.flat()
 				)
 

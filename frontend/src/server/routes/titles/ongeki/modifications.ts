@@ -1,10 +1,10 @@
 import { Hono } from "hono"
-import type { RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Row } from "@/server/db"
 
 interface CardCountResult {
 	cards: number
@@ -30,20 +30,20 @@ const OngekiModsRoutes = new Hono()
 				await conn.execute(
 					`
 						INSERT INTO ongeki_user_card
-							(user, cardId, digitalStock, analogStock, level, maxLevel, exp, printCount, useCount, isNew, kaikaDate, choKaikaDate, skillId, isAcquired, created)
+							("user", "cardId", "digitalStock", "analogStock", level, "maxLevel", exp, "printCount", "useCount", "isNew", "kaikaDate", "choKaikaDate", "skillId", "isAcquired", created)
 						SELECT
-							?, c.cardId, 5, 0, 70, 70, 0, 0, 0, 0, "2021-01-01 00:00:00.0", "2021-01-01 00:00:00.0", c.choKaikaSkillId, 1, "2021-01-01 00:00:00.0"
+							?, c."cardId", 5, 0, 70, 70, 0, 0, 0, false, '2021-01-01 00:00:00.0', '2021-01-01 00:00:00.0', c."choKaikaSkillId", true, '2021-01-01 00:00:00.0'
 						FROM ongeki_static_cards AS c
 						WHERE c.version <= ?
-						ON DUPLICATE KEY UPDATE
-							digitalStock = 5,
+						ON CONFLICT ("user", "cardId") DO UPDATE SET
+							"digitalStock" = 5,
 							level = 70,
-							maxLevel = 70,
-							kaikaDate = GREATEST("2021-01-01 00:00:00.0", kaikaDate),
-							choKaikaDate = GREATEST("2021-01-01 00:00:00.0", choKaikaDate),
-							skillId = c.choKaikaSkillId,
-							isAcquired = 1,
-							created = GREATEST("2021-01-01 00:00:00.0", created)
+							"maxLevel" = 70,
+							"kaikaDate" = GREATEST('2021-01-01 00:00:00.0', ongeki_user_card."kaikaDate"),
+							"choKaikaDate" = GREATEST('2021-01-01 00:00:00.0', ongeki_user_card."choKaikaDate"),
+							"skillId" = EXCLUDED."skillId",
+							"isAcquired" = true,
+							created = GREATEST('2021-01-01 00:00:00.0', ongeki_user_card.created)
 				`,
 					[userId, version]
 				)
@@ -51,21 +51,21 @@ const OngekiModsRoutes = new Hono()
 				await conn.execute(
 					`
 						UPDATE ongeki_user_card uc
-						INNER JOIN ongeki_static_cards sc ON uc.cardId = sc.cardId
 						SET
-							digitalStock = 11,
+							"digitalStock" = 11,
 							level = 100,
-							maxLevel = 100
-						WHERE uc.user = ? AND sc.rarity = 0
+							"maxLevel" = 100
+						FROM ongeki_static_cards sc
+						WHERE uc."cardId" = sc."cardId" AND uc."user" = ? AND sc.rarity = 0
 					`,
 					[userId]
 				)
 
-				const [result] = await conn.execute<(CardCountResult & RowDataPacket)[]>(
+				const [result] = await conn.execute<(CardCountResult & Row)[]>(
 					`
 					SELECT COUNT(id) AS cards, level
 					FROM ongeki_user_card
-					WHERE user = ?
+					WHERE "user" = ?
 					GROUP BY level
 				`,
 					[userId]
@@ -99,12 +99,13 @@ const OngekiModsRoutes = new Hono()
 
 				await db.execute(
 					`
-					INSERT IGNORE INTO ongeki_user_item
-						(user, itemKind, itemId, stock, isValid)
+					INSERT INTO ongeki_user_item
+						("user", "itemKind", "itemId", stock, "isValid")
 					SELECT
-						?, itemKind, itemId, 1, 1
+						?, "itemKind", "itemId", 1, true
 					FROM ongeki_static_rewards
-					WHERE version = ? AND itemKind = ?
+					WHERE version = ? AND "itemKind" = ?
+					ON CONFLICT DO NOTHING
 				`,
 					[userId, version, itemKind]
 				)
@@ -125,12 +126,13 @@ const OngekiModsRoutes = new Hono()
 			for (const itemKind of itemKinds) {
 				await db.execute(
 					`
-						INSERT IGNORE INTO ongeki_user_item
-							(user, itemKind, itemId, stock, isValid)
+						INSERT INTO ongeki_user_item
+							("user", "itemKind", "itemId", stock, "isValid")
 						SELECT
-							?, itemKind, itemId, 1, 1
+							?, "itemKind", "itemId", 1, true
 						FROM ongeki_static_rewards
-						WHERE version = ? AND itemKind = ?
+						WHERE version = ? AND "itemKind" = ?
+					ON CONFLICT DO NOTHING
 				`,
 					[userId, version, itemKind]
 				)

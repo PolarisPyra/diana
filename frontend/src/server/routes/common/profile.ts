@@ -1,7 +1,6 @@
 import argon2 from "argon2"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { DB } from "@/app/shared/types"
@@ -11,6 +10,7 @@ import { validateJson } from "@/server/middleware/validator"
 import { signAndSetCookie } from "@/server/utils/cookie"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { getUserGameVersions } from "@/server/utils/versions"
+import type { ResultHeader, Row } from "@/server/db"
 
 const ProfileRoutes = new Hono()
 	.get("/versions", async c => {
@@ -19,53 +19,53 @@ const ProfileRoutes = new Hono()
 			if (!userId) throw new HTTPException(403)
 
 			// Get all Chunithm profile versions
-			const [chunithmProfiles] = await db.execute<(DB.ChuniProfileData & RowDataPacket)[]>(
+			const [chunithmProfiles] = await db.execute<(DB.ChuniProfileData & Row)[]>(
 				`
 					SELECT 
 						version,
-						userName,
+						"userName",
 						level,
-						reincarnationNum,
-						playerRating,
-						playCount,
-						lastPlayDate
+						"reincarnationNum",
+						"playerRating",
+						"playCount",
+						"lastPlayDate"
 					FROM chuni_profile_data
-					WHERE user = ?
+					WHERE "user" = ?
 					ORDER BY version DESC
 				`,
 				[userId]
 			)
 
 			// Get all Ongeki profile versions
-			const [ongekiProfiles] = await db.execute<(DB.OngekiProfileData & RowDataPacket)[]>(
+			const [ongekiProfiles] = await db.execute<(DB.OngekiProfileData & Row)[]>(
 				`
 					SELECT 
 						version,
-						userName,
+						"userName",
 						level,
-						reincarnationNum,
-						playerRating,
-						newPlayerRating,
-						playCount,
-						lastPlayDate
+						"reincarnationNum",
+						"playerRating",
+						"newPlayerRating",
+						"playCount",
+						"lastPlayDate"
 					FROM ongeki_profile_data
-					WHERE user = ?
+					WHERE "user" = ?
 					ORDER BY version DESC
 				`,
 				[userId]
 			)
 
 			// Get all Maimai DX profile versions
-			const [maimaiProfiles] = await db.execute<(DB.Mai2ProfileDetail & RowDataPacket)[]>(
+			const [maimaiProfiles] = await db.execute<(DB.Mai2ProfileDetail & Row)[]>(
 				`
 					SELECT 
 						version,
-						userName,
-						playerRating,
-						playCount,
-						lastPlayDate
+						"userName",
+						"playerRating",
+						"playCount",
+						"lastPlayDate"
 					FROM mai2_profile_detail
-					WHERE user = ?
+					WHERE "user" = ?
 					ORDER BY version DESC
 				`,
 				[userId]
@@ -99,8 +99,8 @@ const ProfileRoutes = new Hono()
 				if (!userId || !aimeCardId) throw new HTTPException(403)
 
 				// Check if username is already taken by another user
-				const [existingUsers] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>(
-					"SELECT * FROM aime_user WHERE username = ? AND id != ?",
+				const [existingUsers] = await conn.execute<(DB.AimeUser & Row)[]>(
+					"SELECT * FROM aime_user WHERE LOWER(username) = LOWER(?) AND id != ?",
 					[username, userId]
 				)
 
@@ -109,7 +109,7 @@ const ProfileRoutes = new Hono()
 				}
 
 				// Update username
-				const [result] = await conn.execute<ResultSetHeader>("UPDATE aime_user SET username = ? WHERE id = ?", [
+				const [result] = await conn.execute<ResultHeader>("UPDATE aime_user SET username = ? WHERE id = ?", [
 					username,
 					userId
 				])
@@ -119,12 +119,12 @@ const ProfileRoutes = new Hono()
 				}
 
 				// Refresh the JWT token with updated user data
-				const [users] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>("SELECT * FROM aime_user WHERE id = ?", [
+				const [users] = await conn.execute<(DB.AimeUser & Row)[]>("SELECT * FROM aime_user WHERE id = ?", [
 					userId
 				])
 				const user = users[0]
 
-				const [cards] = await conn.execute<(DB.AimeCard & RowDataPacket)[]>(
+				const [cards] = await conn.execute<(DB.AimeCard & Row)[]>(
 					"SELECT * FROM aime_card WHERE access_code = ?",
 					[aimeCardId]
 				)
@@ -167,7 +167,7 @@ const ProfileRoutes = new Hono()
 				if (!userId || !aimeCardId) throw new HTTPException(403)
 
 				// Get user and verify current password
-				const [users] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>("SELECT * FROM aime_user WHERE id = ?", [
+				const [users] = await conn.execute<(DB.AimeUser & Row)[]>("SELECT * FROM aime_user WHERE id = ?", [
 					userId
 				])
 				const user = users[0]
@@ -186,7 +186,7 @@ const ProfileRoutes = new Hono()
 				const hashedPassword = await argon2.hash(newPassword)
 
 				// Update password
-				const [result] = await conn.execute<ResultSetHeader>("UPDATE aime_user SET password = ? WHERE id = ?", [
+				const [result] = await conn.execute<ResultHeader>("UPDATE aime_user SET password = ? WHERE id = ?", [
 					hashedPassword,
 					userId
 				])
@@ -196,13 +196,13 @@ const ProfileRoutes = new Hono()
 				}
 
 				// Get updated user and card
-				const [updatedUsers] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>(
+				const [updatedUsers] = await conn.execute<(DB.AimeUser & Row)[]>(
 					"SELECT * FROM aime_user WHERE id = ?",
 					[userId]
 				)
 				const updatedUser = updatedUsers[0]
 
-				const [cards] = await conn.execute<(DB.AimeCard & RowDataPacket)[]>(
+				const [cards] = await conn.execute<(DB.AimeCard & Row)[]>(
 					"SELECT * FROM aime_card WHERE access_code = ?",
 					[aimeCardId]
 				)

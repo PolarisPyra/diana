@@ -1,9 +1,9 @@
 import { Hono } from "hono"
-import type { RowDataPacket } from "mysql2"
 
 import { db } from "@/server/db"
 import { rethrowWithMessage } from "@/server/utils/error"
 import { DB } from "@/app/shared/types"
+import type { Row } from "@/server/db"
 
 type ExtendedOngekiProfileRating = DB.OngekiProfileRating & {
 	score: number
@@ -28,60 +28,60 @@ const NewUserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<(ExtendedOngekiProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedOngekiProfileRating & Row)[]>(
 				`SELECT
-          r.musicId,
-          b.techScoreMax,
-          b.platinumScoreMax,
-          b.platinumScoreStar,
-          r.difficultId,
+          r."musicId",
+          b."techScoreMax",
+          b."platinumScoreMax",
+          b."platinumScoreStar",
+          r."difficultId",
           r.version,
           r.type,
           r.index,
-          b.isFullBell,
-          b.isFullCombo,
-          b.isAllBreake,
+          b."isFullBell",
+          b."isFullCombo",
+          b."isAllBreake",
           m.title,
           m.artist,
-          m.noteCount,
+          m."noteCount",
           m.level,
           m.genre,
-          m.chartId,
-          m.jacketPath,
-          (SELECT userPlayDate
+          m."chartId",
+          m."jacketPath",
+          (SELECT "userPlayDate"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as userPlayDate,
-          (SELECT isTechNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "userPlayDate",
+          (SELECT "isTechNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isTechNewRecord,
-          (SELECT isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isTechNewRecord",
+          (SELECT "isBattleNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isBattleNewRecord"
         FROM ongeki_profile_rating r
         JOIN ongeki_score_best b
-          ON r.musicId = b.musicId
-          AND r.difficultId = b.level
-          AND b.user = r.user
+          ON r."musicId" = b."musicId"
+          AND r."difficultId" = b.level
+          AND b."user" = r."user"
         JOIN ongeki_static_music m
-          ON r.musicId = m.songId
-          AND r.difficultId = m.chartId
+          ON r."musicId" = m."songId"
+          AND r."difficultId" = m."chartId"
           AND r.version = m.version
-        WHERE r.user = ?
+        WHERE r."user" = ?
           AND r.type = 'userNewRatingBaseBestList'
           AND r.version = ?`,
 				[userId, version]
@@ -96,60 +96,60 @@ const NewUserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<(ExtendedOngekiProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedOngekiProfileRating & Row)[]>(
 				`SELECT
-          r.musicId,
-          b.techScoreMax,
-          b.platinumScoreMax,
-          b.platinumScoreStar,
-          r.difficultId,
+          r."musicId",
+          b."techScoreMax",
+          b."platinumScoreMax",
+          b."platinumScoreStar",
+          r."difficultId",
           r.version,
           r.type,
           r.index,
-          b.isFullBell,
-          b.isFullCombo,
-          b.isAllBreake,
+          b."isFullBell",
+          b."isFullCombo",
+          b."isAllBreake",
           m.title,
           m.artist,
           m.level,
           m.genre,
-          m.chartId,
-          m.noteCount,
-          m.jacketPath,
-          (SELECT userPlayDate
+          m."chartId",
+          m."noteCount",
+          m."jacketPath",
+          (SELECT "userPlayDate"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as userPlayDate,
-          (SELECT isTechNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "userPlayDate",
+          (SELECT "isTechNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isTechNewRecord,
-          (SELECT isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isTechNewRecord",
+          (SELECT "isBattleNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isBattleNewRecord"
         FROM ongeki_profile_rating r
         JOIN ongeki_score_best b
-          ON r.musicId = b.musicId
-          AND r.difficultId = b.level
-          AND b.user = r.user
+          ON r."musicId" = b."musicId"
+          AND r."difficultId" = b.level
+          AND b."user" = r."user"
         JOIN ongeki_static_music m
-          ON r.musicId = m.songId
-          AND r.difficultId = m.chartId
+          ON r."musicId" = m."songId"
+          AND r."difficultId" = m."chartId"
           AND r.version = m.version
-        WHERE r.user = ?
+        WHERE r."user" = ?
           AND r.type = 'userNewRatingBasePScoreList'
           AND r.version = ?
         ORDER BY r.index`,
@@ -166,60 +166,60 @@ const NewUserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<(ExtendedOngekiProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedOngekiProfileRating & Row)[]>(
 				`SELECT
-          r.musicId,
-          b.techScoreMax,
-          b.platinumScoreMax,
-          b.platinumScoreStar,
-          r.difficultId,
+          r."musicId",
+          b."techScoreMax",
+          b."platinumScoreMax",
+          b."platinumScoreStar",
+          r."difficultId",
           r.version,
           r.type,
           r.index,
-          b.isFullBell,
-          b.isFullCombo,
-          b.isAllBreake,
+          b."isFullBell",
+          b."isFullCombo",
+          b."isAllBreake",
           m.title,
           m.artist,
           m.level,
           m.genre,
-          m.chartId,
-          m.noteCount,
-          m.jacketPath,
-          (SELECT userPlayDate
+          m."chartId",
+          m."noteCount",
+          m."jacketPath",
+          (SELECT "userPlayDate"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as userPlayDate,
-          (SELECT isTechNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "userPlayDate",
+          (SELECT "isTechNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isTechNewRecord,
-          (SELECT isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isTechNewRecord",
+          (SELECT "isBattleNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isBattleNewRecord"
         FROM ongeki_profile_rating r
         JOIN ongeki_score_best b
-          ON r.musicId = b.musicId
-          AND r.difficultId = b.level
-          AND b.user = r.user
+          ON r."musicId" = b."musicId"
+          AND r."difficultId" = b.level
+          AND b."user" = r."user"
         JOIN ongeki_static_music m
-          ON r.musicId = m.songId
-          AND r.difficultId = m.chartId
+          ON r."musicId" = m."songId"
+          AND r."difficultId" = m."chartId"
           AND r.version = m.version
-        WHERE r.user = ?
+        WHERE r."user" = ?
           AND r.type = 'userNewRatingBaseBestNewList'
           AND r.version = ?
         ORDER BY r.index`,
@@ -236,60 +236,60 @@ const NewUserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<(ExtendedOngekiProfileRating & RowDataPacket)[]>(
+			const [results] = await db.execute<(ExtendedOngekiProfileRating & Row)[]>(
 				`SELECT
-          r.musicId,
-          b.techScoreMax,
-          b.platinumScoreMax,
-          b.platinumScoreStar,
-          r.difficultId,
+          r."musicId",
+          b."techScoreMax",
+          b."platinumScoreMax",
+          b."platinumScoreStar",
+          r."difficultId",
           r.version,
           r.type,
           r.index,
-          b.isFullBell,
-          b.isFullCombo,
-          b.isAllBreake,
+          b."isFullBell",
+          b."isFullCombo",
+          b."isAllBreake",
           m.title,
           m.artist,
           m.level,
           m.genre,
-          m.chartId,
-          m.noteCount,
-          m.jacketPath,
-          (SELECT userPlayDate
+          m."chartId",
+          m."noteCount",
+          m."jacketPath",
+          (SELECT "userPlayDate"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as userPlayDate,
-          (SELECT isTechNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "userPlayDate",
+          (SELECT "isTechNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isTechNewRecord,
-          (SELECT isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isTechNewRecord",
+          (SELECT "isBattleNewRecord"
            FROM ongeki_score_playlog osp
-           WHERE osp.musicId = r.musicId
-           AND osp.level = r.difficultId
-           AND osp.user = r.user
-           AND osp.techScore = b.techScoreMax
-           ORDER BY osp.userPlayDate DESC
-           LIMIT 1) as isBattleNewRecord
+           WHERE osp."musicId" = r."musicId"
+           AND osp.level = r."difficultId"
+           AND osp."user" = r."user"
+           AND osp."techScore" = b."techScoreMax"
+           ORDER BY osp."userPlayDate" DESC
+           LIMIT 1) as "isBattleNewRecord"
         FROM ongeki_profile_rating r
         JOIN ongeki_score_best b
-          ON r.musicId = b.musicId
-          AND r.difficultId = b.level
-          AND b.user = r.user
+          ON r."musicId" = b."musicId"
+          AND r."difficultId" = b.level
+          AND b."user" = r."user"
         JOIN ongeki_static_music m
-          ON r.musicId = m.songId
-          AND r.difficultId = m.chartId
+          ON r."musicId" = m."songId"
+          AND r."difficultId" = m."chartId"
           AND r.version = m.version
-        WHERE r.user = ?
+        WHERE r."user" = ?
           AND r.type = 'userNewRatingBaseNextBestList'
           AND r.version = ?
         ORDER BY r.index`,
@@ -307,10 +307,10 @@ const NewUserRatingFramesRoutes = new Hono()
 			const { userId, versions } = c.payload
 			const version = versions.ongeki_version
 
-			const [results] = await db.execute<(DB.OngekiProfileData & RowDataPacket)[]>(
-				`SELECT newPlayerRating, newHighestRating
+			const [results] = await db.execute<(DB.OngekiProfileData & Row)[]>(
+				`SELECT "newPlayerRating", "newHighestRating"
         FROM ongeki_profile_data
-        WHERE user = ?
+        WHERE "user" = ?
         AND version = ?`,
 				[userId, version]
 			)

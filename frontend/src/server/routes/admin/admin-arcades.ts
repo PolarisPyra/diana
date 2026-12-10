@@ -1,6 +1,5 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise"
 import { z } from "zod"
 
 import { UserRole } from "@/app/shared/types"
@@ -8,6 +7,7 @@ import { keychipSerialSchema } from "@/app/shared/types/validation/auth"
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 
 type ArcadeLookupRow = {
 	id: number
@@ -16,20 +16,20 @@ type ArcadeLookupRow = {
 	serial: string
 	ownerUser: number | null
 	ownerUsername: string | null
-} & RowDataPacket
+} & Row
 
 const assertAdmin = (userId: number | undefined, permissions: number | undefined) => {
 	if (!userId || permissions !== UserRole.Admin) throw new HTTPException(403)
 }
 
-const getArcadeById = async (arcadeId: number, connection: PoolConnection) => {
+const getArcadeById = async (arcadeId: number, connection: Connection) => {
 	const [arcades] = await connection.execute<ArcadeLookupRow[]>(
 		`SELECT a.id, a.name, a.nickname, m.serial,
-			ao.user AS ownerUser, owner.username AS ownerUsername
+			ao."user" AS "ownerUser", owner.username AS "ownerUsername"
 		FROM arcade a
 		INNER JOIN machine m ON m.arcade = a.id
 		LEFT JOIN arcade_owner ao ON ao.arcade = a.id AND ao.permissions = 1
-		LEFT JOIN aime_user owner ON owner.id = ao.user
+		LEFT JOIN aime_user owner ON owner.id = ao."user"
 		WHERE a.id = ?
 		LIMIT 1
 		FOR UPDATE`,
@@ -46,11 +46,11 @@ const AdminArcadeRoutes = new Hono()
 			if (!serial) {
 				const [arcades] = await db.execute<ArcadeLookupRow[]>(
 					`SELECT a.id, a.name, a.nickname, m.serial,
-						ao.user AS ownerUser, owner.username AS ownerUsername
+						ao."user" AS "ownerUser", owner.username AS "ownerUsername"
 					FROM machine m
 					INNER JOIN arcade a ON a.id = m.arcade
 					LEFT JOIN arcade_owner ao ON ao.arcade = a.id AND ao.permissions = 1
-					LEFT JOIN aime_user owner ON owner.id = ao.user
+					LEFT JOIN aime_user owner ON owner.id = ao."user"
 					ORDER BY m.serial ASC`
 				)
 				return c.json({ arcades })
@@ -58,11 +58,11 @@ const AdminArcadeRoutes = new Hono()
 
 			const [arcades] = await db.execute<ArcadeLookupRow[]>(
 				`SELECT a.id, a.name, a.nickname, m.serial,
-					ao.user AS ownerUser, owner.username AS ownerUsername
+					ao."user" AS "ownerUser", owner.username AS "ownerUsername"
 				FROM machine m
 				INNER JOIN arcade a ON a.id = m.arcade
 				LEFT JOIN arcade_owner ao ON ao.arcade = a.id AND ao.permissions = 1
-				LEFT JOIN aime_user owner ON owner.id = ao.user
+				LEFT JOIN aime_user owner ON owner.id = ao."user"
 				WHERE m.serial = ?
 				LIMIT 1`,
 				[serial]
@@ -79,7 +79,7 @@ const AdminArcadeRoutes = new Hono()
 			const arcadeId = Number(c.req.param("id"))
 			const { userId: targetUserId } = c.req.valid("json")
 
-			const [targetUsers] = await db.execute<RowDataPacket[]>("SELECT id, username FROM aime_user WHERE id = ?", [
+			const [targetUsers] = await db.execute<Row[]>("SELECT id, username FROM aime_user WHERE id = ?", [
 				targetUserId
 			])
 			const targetUser = targetUsers[0] as { id: number; username: string | null } | undefined
@@ -96,8 +96,8 @@ const AdminArcadeRoutes = new Hono()
 				if (arcade.ownerUser === targetUserId) {
 					throw new HTTPException(409, { message: "This user already owns the selected arcade" })
 				}
-				const [existingOwnership] = await connection.execute<RowDataPacket[]>(
-					"SELECT 1 FROM arcade_owner WHERE arcade = ? AND user = ? LIMIT 1",
+				const [existingOwnership] = await connection.execute<Row[]>(
+					`SELECT 1 FROM arcade_owner WHERE arcade = ? AND "user" = ? LIMIT 1`,
 					[arcadeId, targetUserId]
 				)
 				if (existingOwnership.length > 0) {
@@ -106,8 +106,8 @@ const AdminArcadeRoutes = new Hono()
 					})
 				}
 
-				const [result] = await connection.execute<ResultSetHeader>(
-					"UPDATE arcade_owner SET user = ? WHERE arcade = ? AND permissions = 1",
+				const [result] = await connection.execute<ResultHeader>(
+					`UPDATE arcade_owner SET "user" = ? WHERE arcade = ? AND permissions = 1`,
 					[targetUserId, arcadeId]
 				)
 				if (result.affectedRows !== 1) {
@@ -140,19 +140,19 @@ const AdminArcadeRoutes = new Hono()
 			const machineId = Number(c.req.param("machineId"))
 			const { serial } = c.req.valid("json")
 
-			const [machines] = await db.execute<RowDataPacket[]>("SELECT id FROM machine WHERE id = ? AND arcade = ?", [
+			const [machines] = await db.execute<Row[]>("SELECT id FROM machine WHERE id = ? AND arcade = ?", [
 				machineId,
 				arcadeId
 			])
 			if (!machines[0]) throw new HTTPException(404, { message: "Machine not found for this arcade" })
 
-			const [duplicates] = await db.execute<RowDataPacket[]>(
+			const [duplicates] = await db.execute<Row[]>(
 				"SELECT id FROM machine WHERE serial = ? AND id <> ? LIMIT 1",
 				[serial, machineId]
 			)
 			if (duplicates[0]) throw new HTTPException(409, { message: "That PCBID/keychip serial is already in use" })
 
-			await db.execute<ResultSetHeader>("UPDATE machine SET serial = ? WHERE id = ? AND arcade = ?", [
+			await db.execute<ResultHeader>("UPDATE machine SET serial = ? WHERE id = ? AND arcade = ?", [
 				serial,
 				machineId,
 				arcadeId
@@ -169,13 +169,13 @@ const AdminArcadeRoutes = new Hono()
 			const machineId = Number(c.req.param("machineId"))
 			const { pcbid } = c.req.valid("json")
 
-			const [machines] = await db.execute<RowDataPacket[]>("SELECT id FROM machine WHERE id = ? AND arcade = ?", [
+			const [machines] = await db.execute<Row[]>("SELECT id FROM machine WHERE id = ? AND arcade = ?", [
 				machineId,
 				arcadeId
 			])
 			if (!machines[0]) throw new HTTPException(404, { message: "Machine not found for this arcade" })
 
-			await db.execute<ResultSetHeader>("UPDATE machine SET pcbid = ? WHERE id = ? AND arcade = ?", [
+			await db.execute<ResultHeader>("UPDATE machine SET pcbid = ? WHERE id = ? AND arcade = ?", [
 				pcbid,
 				machineId,
 				arcadeId

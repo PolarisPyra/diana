@@ -126,6 +126,8 @@ server
 
 serve({
 	fetch: server.fetch,
+	// Set SERVER_HOST=127.0.0.1 in production so only nginx can reach the API
+	hostname: process.env.SERVER_HOST || undefined,
 	port: Number(SERVER_PORT) || 3000
 })
 

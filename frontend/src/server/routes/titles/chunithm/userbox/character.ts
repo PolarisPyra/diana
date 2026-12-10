@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface CharacterItem {
 	characterId: number
@@ -16,31 +16,31 @@ interface CharacterItem {
 }
 
 async function getCurrentCharacter(userId: number, version: number): Promise<CharacterItem[]> {
-	const [result] = await db.execute<(CharacterItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(CharacterItem & Row)[]>(
 		`
         SELECT
-            dsn.characterId,
-            dsn.imagePath,
+            dsn."characterId",
+            dsn."imagePath",
             dsn.name AS label,
             CASE
-                WHEN cic.user IS NULL THEN 1
+                WHEN cic."user" IS NULL THEN 1
                 ELSE 0
             END AS locked,
             1 as equipped
         FROM chuni_profile_data cpd
         JOIN cozynet_static_chuni_character dsn
-            ON dsn.characterId = cpd.characterId
+            ON dsn."characterId" = cpd."characterId"
             AND dsn.version <= ?
         LEFT JOIN chuni_item_character cic
-            ON cic.characterId = dsn.characterId
-            AND cic.user = ?
+            ON cic."characterId" = dsn."characterId"
+            AND cic."user" = ?
         LEFT JOIN chuni_static_opts cso
             ON dsn.opt = cso.id
         LEFT JOIN cozynet_web_permissions dwp
-            ON dwp.user = ?
-        WHERE cpd.user = ?
+            ON dwp."user" = ?
+        WHERE cpd."user" = ?
             AND cpd.version = ?
-            AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+            AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
         `,
 		[version, userId, userId, userId, version]
 	)
@@ -78,9 +78,9 @@ const routes = new Hono()
 				const { characterId } = c.req.valid("json")
 
 				// Verify user owns the character
-				const [ownership] = await db.execute<RowDataPacket[]>(
+				const [ownership] = await db.execute<Row[]>(
 					`SELECT 1 FROM chuni_item_character
-                    WHERE user = ? AND characterId = ?`,
+                    WHERE "user" = ? AND "characterId" = ?`,
 					[userId, characterId]
 				)
 
@@ -91,10 +91,10 @@ const routes = new Hono()
 				}
 
 				// Update profile
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`UPDATE chuni_profile_data
-                    SET characterId = ?
-                    WHERE user = ? AND version = ?`,
+                    SET "characterId" = ?
+                    WHERE "user" = ? AND version = ?`,
 					[characterId, userId, version]
 				)
 
@@ -136,41 +136,41 @@ const routes = new Hono()
 
 				const query = `
                 SELECT
-                    dsn.characterId,
-                    dsn.imagePath,
+                    dsn."characterId",
+                    dsn."imagePath",
                     dsn.name AS label,
                     CASE
-                        WHEN cic.user IS NULL THEN 1
+                        WHEN cic."user" IS NULL THEN 1
                         ELSE 0
                     END AS locked,
                     CASE
-                        WHEN cpd.characterId = dsn.characterId
-                        AND cpd.user = ?
+                        WHEN cpd."characterId" = dsn."characterId"
+                        AND cpd."user" = ?
                         AND cpd.version = ? THEN 1
                         ELSE 0
                     END AS equipped,
                     COUNT(*) OVER() AS total_count
                 FROM cozynet_static_chuni_character dsn
                 LEFT JOIN chuni_item_character cic
-                    ON cic.characterId = dsn.characterId
-                    AND cic.user = ?
+                    ON cic."characterId" = dsn."characterId"
+                    AND cic."user" = ?
                 LEFT JOIN chuni_profile_data cpd
-                    ON cpd.characterId = dsn.characterId
-                    AND cpd.user = ?
+                    ON cpd."characterId" = dsn."characterId"
+                    AND cpd."user" = ?
                     AND cpd.version = ?
                 LEFT JOIN chuni_static_opts cso
                     ON dsn.opt = cso.id
                 LEFT JOIN cozynet_web_permissions dwp
-                    ON dwp.user = ?
+                    ON dwp."user" = ?
                 ${whereClause}
-                    AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+                    AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
                 ORDER BY
                     locked DESC,
-                    dsn.characterId DESC
+                    dsn."characterId" DESC
                 `
 
 				params.unshift(userId, version, userId, userId, version, userId)
-				const [items] = await db.execute<(CharacterItem & { total_count: number } & RowDataPacket)[]>(query, params)
+				const [items] = await db.execute<(CharacterItem & { total_count: number } & Row)[]>(query, params)
 				const totalCount = items.length > 0 ? items[0].total_count : 0
 
 				const result = {
@@ -193,10 +193,10 @@ const routes = new Hono()
 				const { characterId } = c.req.param()
 
 				// Add character to user's inventory
-				await db.execute<ResultSetHeader>(
-					`INSERT IGNORE INTO chuni_item_character
-                    (user, characterId, level, isValid, assignIllust)
-                    VALUES (?, ?, 1, 1, ?)`,
+				await db.execute<ResultHeader>(
+					`INSERT INTO chuni_item_character
+                    ("user", "characterId", level, "isValid", "assignIllust")
+                    VALUES (?, ?, 1, true, ?) ON CONFLICT DO NOTHING`,
 					[userId, characterId, characterId]
 				)
 

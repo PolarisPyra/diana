@@ -1,10 +1,10 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { RowDataPacket } from "mysql2"
 
 import { DB, UserRole } from "@/app/shared/types"
 import { db } from "@/server/db"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Row } from "@/server/db"
 
 const AimeCardRoute = new Hono()
 	.get("/aime_card", async c => {
@@ -18,7 +18,7 @@ const AimeCardRoute = new Hono()
 				})
 			}
 
-			const [rows] = await db.execute<(DB.AimeCard & RowDataPacket)[]>("SELECT * FROM aime_card")
+			const [rows] = await db.execute<(DB.AimeCard & Row)[]>("SELECT * FROM aime_card")
 			return c.json({ users: rows })
 		} catch (error) {
 			throw rethrowWithMessage("Failed to fetch users", error)
@@ -34,7 +34,7 @@ const AimeCardRoute = new Hono()
 					message: "Admin permissions required"
 				})
 			}
-			const [rows] = await db.execute<(Omit<DB.AimeUser, "password"> & RowDataPacket)[]>(
+			const [rows] = await db.execute<(Omit<DB.AimeUser, "password"> & Row)[]>(
 				"SELECT id, username, created_date,last_login_date, permissions FROM aime_user"
 			)
 			return c.json({ users: rows })

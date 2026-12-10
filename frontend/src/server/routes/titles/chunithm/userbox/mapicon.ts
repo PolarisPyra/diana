@@ -1,11 +1,11 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { db } from "@/server/db"
 import { validateJson, validateParams } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 interface MapiconItem {
 	mapiconId: number
@@ -15,30 +15,30 @@ interface MapiconItem {
 }
 
 async function getCurrentMapicon(userId: number, version: number): Promise<MapiconItem[]> {
-	const [result] = await db.execute<(MapiconItem & RowDataPacket)[]>(
+	const [result] = await db.execute<(MapiconItem & Row)[]>(
 		`
         SELECT 
-          dsm.mapIconId AS mapiconId,
-          dsm.imagePath,
+          dsm."mapIconId" AS "mapiconId",
+          dsm."imagePath",
           dsm.name AS label,
           CASE
-              WHEN cii.user IS NULL THEN 1
+              WHEN cii."user" IS NULL THEN 1
               ELSE 0
           END AS locked
         FROM chuni_profile_data cpd
         JOIN cozynet_static_chuni_map_icon dsm 
-            ON dsm.mapIconId = cpd.mapIconId
+            ON dsm."mapIconId" = cpd."mapIconId"
         LEFT JOIN chuni_item_item cii 
-            ON cii.itemId = dsm.mapIconId 
-          AND cii.user = ?
-          AND cii.itemKind = 8
+            ON cii."itemId" = dsm."mapIconId" 
+          AND cii."user" = ?
+          AND cii."itemKind" = 8
         LEFT JOIN chuni_static_opts cso
             ON dsm.opt = cso.id
         LEFT JOIN cozynet_web_permissions dwp
-            ON dwp.user = ?
-        WHERE cpd.user = ? 
+            ON dwp."user" = ?
+        WHERE cpd."user" = ? 
           AND cpd.version = ?
-          AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+          AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
       `,
 		[userId, userId, userId, version]
 	)
@@ -75,12 +75,12 @@ const routes = new Hono()
 				const { mapIconId } = c.req.valid("json")
 
 				// Verify user owns the mapicon
-				const [ownership] = await db.execute<RowDataPacket[]>(
+				const [ownership] = await db.execute<Row[]>(
 					`
 					SELECT 1 FROM chuni_item_item 
-           			WHERE user = ? 
-					  AND itemId = ? 
-					  AND itemKind = 8
+           			WHERE "user" = ? 
+					  AND "itemId" = ? 
+					  AND "itemKind" = 8
 					`,
 					[userId, mapIconId]
 				)
@@ -92,11 +92,11 @@ const routes = new Hono()
 				}
 
 				// Update profile
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`
 						UPDATE chuni_profile_data 
-						SET mapIconId = ? 
-						WHERE user = ? 
+						SET "mapIconId" = ? 
+						WHERE "user" = ? 
 						  AND version = ?
 					`,
 					[mapIconId, userId, version]
@@ -136,41 +136,41 @@ const routes = new Hono()
 
 				const query = `
 				SELECT
-					dsm.mapIconId AS mapiconId,
-					dsm.imagePath,
+					dsm."mapIconId" AS "mapiconId",
+					dsm."imagePath",
 					dsm.name AS label,
 					CASE
-						WHEN cii.user IS NULL THEN 1
+						WHEN cii."user" IS NULL THEN 1
 						ELSE 0
 					END AS locked,
 					CASE
-						WHEN cpd.mapIconId = dsm.mapIconId THEN 1
+						WHEN cpd."mapIconId" = dsm."mapIconId" THEN 1
 						ELSE 0
 					END AS equipped,
 					COUNT(*) OVER() AS total_count
 				FROM cozynet_static_chuni_map_icon dsm
 				LEFT JOIN chuni_item_item cii 
-					ON cii.itemId = dsm.mapIconId 
-				AND cii.user = ?
-				AND cii.itemKind = 8
+					ON cii."itemId" = dsm."mapIconId" 
+				AND cii."user" = ?
+				AND cii."itemKind" = 8
 				LEFT JOIN chuni_profile_data cpd 
-					ON cpd.user = ? 
+					ON cpd."user" = ? 
 				AND cpd.version = ?
-				AND cpd.mapIconId = dsm.mapIconId
+				AND cpd."mapIconId" = dsm."mapIconId"
 				LEFT JOIN chuni_static_opts cso
 					ON dsm.opt = cso.id
 				LEFT JOIN cozynet_web_permissions dwp
-					ON dwp.user = ?
+					ON dwp."user" = ?
 				${whereClause}
-					AND (dwp.status = 1 OR cso.isEnable = 1 OR cso.name IS NULL)
+					AND (dwp.status = 1 OR cso."isEnable" = true OR cso.name IS NULL)
 				ORDER BY 
 					locked DESC,
-					dsm.mapIconId DESC
+					dsm."mapIconId" DESC
 			`
 
 				params.unshift(userId, userId, version, userId)
 
-				const [items] = await db.execute<(MapiconItem & { total_count: number } & RowDataPacket)[]>(query, params)
+				const [items] = await db.execute<(MapiconItem & { total_count: number } & Row)[]>(query, params)
 
 				const totalCount = items.length > 0 ? items[0].total_count : 0
 
@@ -189,11 +189,11 @@ const routes = new Hono()
 			const { id } = c.req.param()
 
 			// Add mapicon to user's inventory
-			await db.execute<ResultSetHeader>(
+			await db.execute<ResultHeader>(
 				`
-					INSERT INTO chuni_item_item (user, itemId, itemKind, stock, isValid)
-           			VALUES (?, ?, 8, 1, 1)
-					ON DUPLICATE KEY UPDATE user = user
+					INSERT INTO chuni_item_item ("user", "itemId", "itemKind", stock, "isValid")
+           			VALUES (?, ?, 8, 1, true)
+					ON CONFLICT DO NOTHING
 				`,
 				[userId, id]
 			)

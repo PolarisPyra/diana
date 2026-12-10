@@ -1,7 +1,6 @@
 import argon2 from "argon2"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 
 import { DB } from "@/app/shared/types/db"
 import { loginSchema, signupSchema } from "@/app/shared/types/validation/auth"
@@ -12,6 +11,7 @@ import { clearCookie, signAndSetCookie } from "../utils/cookie"
 import { rethrowWithMessage } from "../utils/error"
 import { verifyTurnstileToken } from "../utils/turnstile"
 import { getUserGameVersions } from "../utils/versions"
+import type { ResultHeader, Row } from "@/server/db"
 
 /**
  * Unprotected routes which should not require authentication.
@@ -32,8 +32,8 @@ const UnprotectedRoutes = new Hono()
 			await conn.beginTransaction()
 
 			// Find user by username
-			const [users] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>(
-				"SELECT * FROM aime_user WHERE username = ?",
+			const [users] = await conn.execute<(DB.AimeUser & Row)[]>(
+				"SELECT * FROM aime_user WHERE LOWER(username) = LOWER(?)",
 				[username]
 			)
 			const foundUser = users[0]
@@ -50,8 +50,8 @@ const UnprotectedRoutes = new Hono()
 					message: "Invalid username or password"
 				})
 			}
-			const [aimeCards] = await conn.execute<(DB.AimeCard & RowDataPacket)[]>(
-				"SELECT access_code, is_banned FROM aime_card WHERE user = ?",
+			const [aimeCards] = await conn.execute<(DB.AimeCard & Row)[]>(
+				`SELECT access_code, is_banned FROM aime_card WHERE "user" = ?`,
 				[foundUser.id]
 			)
 			if (aimeCards.some(card => card.is_banned)) {
@@ -102,7 +102,7 @@ const UnprotectedRoutes = new Hono()
 			await conn.beginTransaction()
 
 			// Verify access code and get user ID
-			const [aimeCards] = await conn.execute<(DB.AimeCard & RowDataPacket)[]>(
+			const [aimeCards] = await conn.execute<(DB.AimeCard & Row)[]>(
 				"SELECT * FROM aime_card WHERE access_code = ?",
 				[accessCode]
 			)
@@ -113,7 +113,7 @@ const UnprotectedRoutes = new Hono()
 
 			// Check if user already has an account (username or password is set)
 			const userId = aimeCard.user
-			const [users] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>("SELECT * FROM aime_user WHERE id = ?", [
+			const [users] = await conn.execute<(DB.AimeUser & Row)[]>("SELECT * FROM aime_user WHERE id = ?", [
 				userId
 			])
 			const existingUser = users[0]
@@ -126,8 +126,8 @@ const UnprotectedRoutes = new Hono()
 			}
 
 			// Check if username is already taken
-			const [usernameCheckUsers] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>(
-				"SELECT * FROM aime_user WHERE username = ?",
+			const [usernameCheckUsers] = await conn.execute<(DB.AimeUser & Row)[]>(
+				"SELECT * FROM aime_user WHERE LOWER(username) = LOWER(?)",
 				[username]
 			)
 			if (usernameCheckUsers[0]) {
@@ -140,7 +140,7 @@ const UnprotectedRoutes = new Hono()
 			const hashedPassword = await argon2.hash(password)
 
 			// Update existing user with the verified user ID
-			const [result] = await conn.execute<ResultSetHeader>(
+			const [result] = await conn.execute<ResultHeader>(
 				"UPDATE aime_user SET username = ?, password = ? WHERE id = ?",
 				[username, hashedPassword, userId]
 			)
@@ -152,7 +152,7 @@ const UnprotectedRoutes = new Hono()
 			}
 
 			// NOTE: aimedb makes default users have a placeholder NULL name so we need to get the new username after we insert it
-			const [updatedUsers] = await conn.execute<(DB.AimeUser & RowDataPacket)[]>(
+			const [updatedUsers] = await conn.execute<(DB.AimeUser & Row)[]>(
 				"SELECT * FROM aime_user WHERE id = ?",
 				[userId]
 			)

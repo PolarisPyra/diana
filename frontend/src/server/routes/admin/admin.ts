@@ -1,6 +1,5 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { UserRole } from "@/app/shared/types"
@@ -11,6 +10,7 @@ import { rethrowWithMessage } from "@/server/utils/error"
 
 import { AdminArcadeRoutes } from "./admin-arcades"
 import { AdminUserRoutes } from "./admin-users"
+import type { ResultHeader, Row } from "@/server/db"
 
 const AdminRoutes = new Hono()
 	.get("/roles", async c => {
@@ -57,7 +57,7 @@ const AdminRoutes = new Hono()
 					throw new HTTPException(403)
 				}
 
-				const [existingArcade] = await db.execute<RowDataPacket[]>(
+				const [existingArcade] = await db.execute<Row[]>(
 					`SELECT id
 				FROM arcade
 				WHERE name = ?
@@ -75,7 +75,7 @@ const AdminRoutes = new Hono()
 					throw new HTTPException(400)
 				}
 
-				const [existingMachine] = await db.execute<RowDataPacket[]>(
+				const [existingMachine] = await db.execute<Row[]>(
 					`SELECT id
 				FROM machine
 				WHERE serial = ?`,
@@ -87,21 +87,21 @@ const AdminRoutes = new Hono()
 				}
 
 				// Create new arcade
-				const [result] = await db.execute<ResultSetHeader>(
+				const [result] = await db.execute<ResultHeader>(
 					`INSERT INTO arcade (name, nickname)
-				VALUES (?, ?)`,
+				VALUES (?, ?) RETURNING id`,
 					[name, arcade_nickname]
 				)
 
 				const arcadeId = result.insertId
 
-				await db.execute<ResultSetHeader>(
-					`INSERT INTO arcade_owner (user, arcade, permissions)
+				await db.execute<ResultHeader>(
+					`INSERT INTO arcade_owner ("user", arcade, permissions)
 				VALUES (?, ?, ?)`,
 					[userId, arcadeId, 1]
 				)
 
-				await db.execute<ResultSetHeader>(
+				await db.execute<ResultHeader>(
 					`INSERT INTO machine (arcade, serial, game)
 				VALUES (?, ?, ?)`,
 					[arcadeId, serialId, game === "SDEW" ? game : null]

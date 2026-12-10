@@ -1,6 +1,5 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import { z } from "zod"
 
 import { DB, UserRole } from "@/app/shared/types"
@@ -8,6 +7,7 @@ import { arcadeNameSchema, arcadeNicknameSchema } from "@/app/shared/types/valid
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { ResultHeader, Row } from "@/server/db"
 
 const ArcadeRoutes = new Hono()
 
@@ -18,7 +18,7 @@ const ArcadeRoutes = new Hono()
 				throw new HTTPException(403, { message: "Admin permissions required" })
 			}
 
-			const [results] = await db.execute<(DB.Machine & RowDataPacket)[]>(
+			const [results] = await db.execute<(DB.Machine & Row)[]>(
 				`SELECT
     m.id,
     m.arcade,
@@ -27,7 +27,7 @@ const ArcadeRoutes = new Hono()
     m.game,
     m.country,
     m.timezone,
-    m.ota_enable,
+    NULL::boolean AS ota_enable,
     m.memo,
     m.is_cab,
     m.data,
@@ -41,7 +41,7 @@ const ArcadeRoutes = new Hono()
     a.region_id,
     a.timezone,
     a.ip,
-    ao.user,
+    ao."user",
     ao.arcade,
     ao.permissions
 FROM arcade a
@@ -61,12 +61,12 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 				throw new HTTPException(403)
 			}
 
-			const [results] = await db.execute<(DB.Machine & RowDataPacket)[]>(
+			const [results] = await db.execute<(DB.Machine & Row)[]>(
 				`SELECT m.*, a.*, ao.*
     FROM machine m
     LEFT JOIN arcade a ON m.arcade = a.id
     LEFT JOIN arcade_owner ao ON a.id = ao.arcade
-  WHERE ao.user = ? AND ao.permissions = 1
+  WHERE ao."user" = ? AND ao.permissions = 1
   `,
 				[userId]
 			)
@@ -83,10 +83,10 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 				throw new HTTPException(403, { message: "Admin permissions required" })
 			}
 
-			const [results] = await db.execute<(DB.AimeUser & RowDataPacket)[]>(
+			const [results] = await db.execute<(DB.AimeUser & Row)[]>(
 				`SELECT au.id, au.username, au.email, au.permissions, au.created_date, au.last_login_date, au.suspend_expire_time, ac.access_code
 					FROM aime_user au
-					LEFT JOIN aime_card ac ON au.id = ac.user`
+					LEFT JOIN aime_card ac ON au.id = ac."user"`
 			)
 			return c.json(results)
 		} catch (error) {
@@ -113,8 +113,8 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 				}
 
 				if (permissions !== UserRole.Admin) {
-					const [ownership] = await db.execute<({ count: number } & RowDataPacket)[]>(
-						"SELECT COUNT(*) as count FROM arcade_owner WHERE arcade = ? AND user = ? AND permissions = 1",
+					const [ownership] = await db.execute<({ count: number } & Row)[]>(
+						`SELECT COUNT(*) as count FROM arcade_owner WHERE arcade = ? AND "user" = ? AND permissions = 1`,
 						[arcade, userId]
 					)
 
@@ -126,7 +126,7 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 				}
 
 				// Update location fields in the arcade table
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`UPDATE arcade
     		SET country = ?, state = ?, region_id = ?
     		WHERE id = ?`,
@@ -166,8 +166,8 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 
 				// Non-admin users can only rename arcades they own
 				if (permissions !== UserRole.Admin) {
-					const [ownership] = await db.execute<({ count: number } & RowDataPacket)[]>(
-						"SELECT COUNT(*) as count FROM arcade_owner WHERE arcade = ? AND user = ? AND permissions = 1",
+					const [ownership] = await db.execute<({ count: number } & Row)[]>(
+						`SELECT COUNT(*) as count FROM arcade_owner WHERE arcade = ? AND "user" = ? AND permissions = 1`,
 						[arcade, userId]
 					)
 
@@ -180,12 +180,12 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 
 				// Update name if provided
 				if (name !== undefined) {
-					await db.execute<ResultSetHeader>("UPDATE arcade SET name = ? WHERE id = ?", [name, arcade])
+					await db.execute<ResultHeader>("UPDATE arcade SET name = ? WHERE id = ?", [name, arcade])
 				}
 
 				// Update nickname if provided
 				if (nickname !== undefined) {
-					await db.execute<ResultSetHeader>("UPDATE arcade SET nickname = ? WHERE id = ?", [nickname, arcade])
+					await db.execute<ResultHeader>("UPDATE arcade SET nickname = ? WHERE id = ?", [nickname, arcade])
 				}
 
 				return c.json({
@@ -217,9 +217,9 @@ LEFT JOIN arcade_owner ao ON a.id = ao.arcade
 				}
 
 				// Update the user column n arcade_owner table
-				const [update] = await db.execute<ResultSetHeader>(
+				const [update] = await db.execute<ResultHeader>(
 					`UPDATE arcade_owner
-									SET user = ?
+									SET "user" = ?
 									WHERE arcade = ? AND permissions = 1`,
 					[user, arcade]
 				)

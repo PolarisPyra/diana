@@ -1,7 +1,5 @@
 import { Hono } from "hono"
 import { DateTime } from "luxon"
-import type { ResultSetHeader, RowDataPacket } from "mysql2"
-import type { PoolConnection } from "mysql2/promise"
 import { z } from "zod"
 
 import type { DB } from "@/app/shared/types"
@@ -9,6 +7,7 @@ import { calculateOngekiGekForceRating, calculateOngekiRating } from "@/app/shar
 import { db } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 
 const TACHI_CLASSES = [undefined, "DAN_I", "DAN_II", "DAN_III", "DAN_IV", "DAN_V", "DAN_INFINITE"] as const
 const TACHI_DIFFICULTIES = ["BASIC", "ADVANCED", "EXPERT", "MASTER", "LUNATIC"] as const
@@ -51,11 +50,11 @@ interface BatchManualImport {
 	}
 }
 
-type ProfileRow = RowDataPacket & {
+type ProfileRow = Row & {
 	playerRating: number | null
 }
 
-type ExportPlaylogRow = RowDataPacket & {
+type ExportPlaylogRow = Row & {
 	userPlayDate: string | null
 	musicId: number | null
 	level: number | null
@@ -75,14 +74,14 @@ type ExportPlaylogRow = RowDataPacket & {
 	platinumScore: number | null
 }
 
-interface ExistingImportedScoreRow extends RowDataPacket {
+interface ExistingImportedScoreRow extends Row {
 	musicId: number
 	level: number
 	techScore: number
 	timeAchieved: number
 }
 
-type ExistingBestScoreRow = RowDataPacket & {
+type ExistingBestScoreRow = Row & {
 	musicId: number
 	level: number
 	techScoreMax: number | null
@@ -152,7 +151,7 @@ type BestUpsertRow = [
 	platinumScoreStar: number | null
 ]
 
-type ExecutableConnection = PoolConnection & {
+type ExecutableConnection = Connection & {
 	execute: <T = unknown>(sql: string, values?: unknown[]) => Promise<[T, unknown]>
 }
 
@@ -292,7 +291,7 @@ const OngekiKamaitachiRoutes = new Hono()
 			const version = versions.ongeki_version
 
 			const [profileResults] = await db.execute<ProfileRow[]>(
-				`SELECT playerRating FROM ongeki_profile_data WHERE user = ? AND version = ?`,
+				`SELECT "playerRating" FROM ongeki_profile_data WHERE "user" = ? AND version = ?`,
 				[userId, version]
 			)
 
@@ -300,27 +299,27 @@ const OngekiKamaitachiRoutes = new Hono()
 
 			const [playlogResults] = await db.execute<ExportPlaylogRow[]>(
 				`SELECT
-				p.userPlayDate as userPlayDate,
-                p.musicId,
+				p."userPlayDate" as "userPlayDate",
+                p."musicId",
                 p.level,
-                p.techScore,
-                p.maxCombo,
-                p.judgeCriticalBreak,
-                p.judgeBreak,
-                p.judgeHit,
-                p.judgeMiss,
-                p.bellCount,
-                p.totalBellCount,
-                p.damageCount,
-                p.isFullBell,
-                p.isFullCombo,
-                p.isAllBreak,
-                p.clearStatus,
-				p.platinumScore
+                p."techScore",
+                p."maxCombo",
+                p."judgeCriticalBreak",
+                p."judgeBreak",
+                p."judgeHit",
+                p."judgeMiss",
+                p."bellCount",
+                p."totalBellCount",
+                p."damageCount",
+                p."isFullBell",
+                p."isFullCombo",
+                p."isAllBreak",
+                p."clearStatus",
+				p."platinumScore"
             FROM ongeki_score_playlog p
-            WHERE user = ?
+            WHERE "user" = ?
             GROUP BY p.id
-            ORDER BY userPlayDate DESC`,
+            ORDER BY "userPlayDate" DESC`,
 				[userId]
 			)
 
@@ -451,11 +450,11 @@ const OngekiKamaitachiRoutes = new Hono()
 				return c.json({ importedCount: 0, duplicateCount: 0, missingSongCount: 0, skippedCount: 0 })
 			}
 
-			const [staticRows] = await db.execute<(DB.OngekiStaticMusic & RowDataPacket)[]>(
-				`SELECT songId, chartId, level as chartLevel
+			const [staticRows] = await db.execute<(DB.OngekiStaticMusic & Row)[]>(
+				`SELECT "songId", "chartId", MAX(level) as "chartLevel"
 				FROM ongeki_static_music
-				WHERE songId IN (${songIds.map(() => "?").join(",")})
-				GROUP BY songId, chartId`,
+				WHERE "songId" IN (${songIds.map(() => "?").join(",")})
+				GROUP BY "songId", "chartId"`,
 				songIds
 			)
 
@@ -465,12 +464,12 @@ const OngekiKamaitachiRoutes = new Hono()
 
 			const [existingRows] = await conn.execute<ExistingImportedScoreRow[]>(
 				`SELECT
-					musicId,
+					"musicId",
 					level,
-					techScore
+					"techScore"
 				FROM ongeki_score_playlog
-				WHERE user = ?
-					AND musicId IN (${songIds.map(() => "?").join(",")})
+				WHERE "user" = ?
+					AND "musicId" IN (${songIds.map(() => "?").join(",")})
 					AND level IN (${chartIds.map(() => "?").join(",")})`,
 				[userId, ...songIds, ...chartIds]
 			)
@@ -479,19 +478,19 @@ const OngekiKamaitachiRoutes = new Hono()
 
 			const [existingBestRows] = await conn.execute<ExistingBestScoreRow[]>(
 				`SELECT
-					musicId,
+					"musicId",
 					level,
-					techScoreMax,
-					maxComboCount,
-					isFullBell,
-					isFullCombo,
-					isAllBreake,
-					clearStatus,
-					platinumScoreMax,
-					platinumScoreStar
+					"techScoreMax",
+					"maxComboCount",
+					"isFullBell",
+					"isFullCombo",
+					"isAllBreake",
+					"clearStatus",
+					"platinumScoreMax",
+					"platinumScoreStar"
 				FROM ongeki_score_best
-				WHERE user = ?
-					AND musicId IN (${songIds.map(() => "?").join(",")})
+				WHERE "user" = ?
+					AND "musicId" IN (${songIds.map(() => "?").join(",")})
 					AND level IN (${chartIds.map(() => "?").join(",")})`,
 				[userId, ...songIds, ...chartIds]
 			)
@@ -613,30 +612,30 @@ const OngekiKamaitachiRoutes = new Hono()
 					.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 					.join(", ")
 
-				const [result] = await conn.execute<ResultSetHeader>(
+				const [result] = await conn.execute<ResultHeader>(
 					`INSERT INTO ongeki_score_playlog (
-						user,
-						musicId,
+						"user",
+						"musicId",
 						level,
-					clearStatus,
-					techScore,
-					maxCombo,
-					judgeMiss,
-					judgeHit,
-					judgeBreak,
-					judgeCriticalBreak,
-					bellCount,
-					totalBellCount,
-					damageCount,
-					isFullCombo,
-					isFullBell,
-					isAllBreak,
-					playerRating,
-					platinumScore,
-					platinumScoreMax,
-					platinumScoreStar,
-					userPlayDate,
-						playDate,
+					"clearStatus",
+					"techScore",
+					"maxCombo",
+					"judgeMiss",
+					"judgeHit",
+					"judgeBreak",
+					"judgeCriticalBreak",
+					"bellCount",
+					"totalBellCount",
+					"damageCount",
+					"isFullCombo",
+					"isFullBell",
+					"isAllBreak",
+					"playerRating",
+					"platinumScore",
+					"platinumScoreMax",
+					"platinumScoreStar",
+					"userPlayDate",
+						"playDate",
 						version
 					) VALUES ${valuePlaceholders}`,
 					chunk.flat()
@@ -649,48 +648,48 @@ const OngekiKamaitachiRoutes = new Hono()
 
 			for (const chunk of chunkRows(rowsToUpsertBest)) {
 				const bestValuePlaceholders = chunk
-					.map(() => "(?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 0, ?, ?, ?, 0, ?, 0, ?, ?)")
+					.map(() => "(?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 0, ?, ?, ?, false, ?, false, ?, ?)")
 					.join(", ")
 
-				await conn.execute<ResultSetHeader>(
+				await conn.execute<ResultHeader>(
 					`INSERT INTO ongeki_score_best (
-						user,
-						musicId,
+						"user",
+						"musicId",
 						level,
-						playCount,
-						techScoreMax,
-						techScoreRank,
-						battleScoreMax,
-						battleScoreRank,
-						maxComboCount,
-						maxOverKill,
-						maxTeamOverKill,
-						isFullBell,
-						isFullCombo,
-						isAllBreake,
-						isLock,
-						clearStatus,
-						isStoryWatched,
-						platinumScoreMax,
-						platinumScoreStar
+						"playCount",
+						"techScoreMax",
+						"techScoreRank",
+						"battleScoreMax",
+						"battleScoreRank",
+						"maxComboCount",
+						"maxOverKill",
+						"maxTeamOverKill",
+						"isFullBell",
+						"isFullCombo",
+						"isAllBreake",
+						"isLock",
+						"clearStatus",
+						"isStoryWatched",
+						"platinumScoreMax",
+						"platinumScoreStar"
 					) VALUES ${bestValuePlaceholders}
-					ON DUPLICATE KEY UPDATE
-						playCount = GREATEST(ongeki_score_best.playCount, VALUES(playCount)),
-						techScoreRank = IF(VALUES(techScoreMax) > ongeki_score_best.techScoreMax, VALUES(techScoreRank), ongeki_score_best.techScoreRank),
-						techScoreMax = GREATEST(ongeki_score_best.techScoreMax, VALUES(techScoreMax)),
-						maxComboCount = GREATEST(ongeki_score_best.maxComboCount, VALUES(maxComboCount)),
-						isFullBell = GREATEST(ongeki_score_best.isFullBell, VALUES(isFullBell)),
-						isFullCombo = GREATEST(ongeki_score_best.isFullCombo, VALUES(isFullCombo)),
-						isAllBreake = GREATEST(ongeki_score_best.isAllBreake, VALUES(isAllBreake)),
-						clearStatus = GREATEST(ongeki_score_best.clearStatus, VALUES(clearStatus)),
-						platinumScoreMax = CASE
-							WHEN ongeki_score_best.platinumScoreMax IS NULL THEN VALUES(platinumScoreMax)
-							WHEN VALUES(platinumScoreMax) IS NULL THEN ongeki_score_best.platinumScoreMax
-							ELSE GREATEST(ongeki_score_best.platinumScoreMax, VALUES(platinumScoreMax))
+					ON CONFLICT ("user", "musicId", level) DO UPDATE SET
+						"playCount" = GREATEST(ongeki_score_best."playCount", EXCLUDED."playCount"),
+						"techScoreRank" = CASE WHEN EXCLUDED."techScoreMax" > ongeki_score_best."techScoreMax" THEN EXCLUDED."techScoreRank" ELSE ongeki_score_best."techScoreRank" END,
+						"techScoreMax" = GREATEST(ongeki_score_best."techScoreMax", EXCLUDED."techScoreMax"),
+						"maxComboCount" = GREATEST(ongeki_score_best."maxComboCount", EXCLUDED."maxComboCount"),
+						"isFullBell" = GREATEST(ongeki_score_best."isFullBell", EXCLUDED."isFullBell"),
+						"isFullCombo" = GREATEST(ongeki_score_best."isFullCombo", EXCLUDED."isFullCombo"),
+						"isAllBreake" = GREATEST(ongeki_score_best."isAllBreake", EXCLUDED."isAllBreake"),
+						"clearStatus" = GREATEST(ongeki_score_best."clearStatus", EXCLUDED."clearStatus"),
+						"platinumScoreMax" = CASE
+							WHEN ongeki_score_best."platinumScoreMax" IS NULL THEN EXCLUDED."platinumScoreMax"
+							WHEN EXCLUDED."platinumScoreMax" IS NULL THEN ongeki_score_best."platinumScoreMax"
+							ELSE GREATEST(ongeki_score_best."platinumScoreMax", EXCLUDED."platinumScoreMax")
 						END,
-						platinumScoreStar = CASE
-							WHEN VALUES(platinumScoreStar) > COALESCE(ongeki_score_best.platinumScoreStar, 0) THEN VALUES(platinumScoreStar)
-							ELSE ongeki_score_best.platinumScoreStar
+						"platinumScoreStar" = CASE
+							WHEN EXCLUDED."platinumScoreStar" > COALESCE(ongeki_score_best."platinumScoreStar", 0) THEN EXCLUDED."platinumScoreStar"
+							ELSE ongeki_score_best."platinumScoreStar"
 						END`,
 					chunk.flat()
 				)
