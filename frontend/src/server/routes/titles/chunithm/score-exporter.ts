@@ -37,7 +37,10 @@ const VERSION_TO_ROM_VERSION: Record<number, string> = {
 	15: "22000",
 	16: "22500",
 	17: "23000",
-	18: "24000"
+	18: "24000",
+	19: "24500",
+	20: "25000",
+	21: "25500"
 }
 
 type BatchManualClearLamp = "CATASTROPHY" | "ABSOLUTE" | "BRAVE" | "HARD" | "CLEAR" | "FAILED"

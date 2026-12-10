@@ -21,7 +21,8 @@ const CHUNITHM_LOGOS: Record<number, string> = {
 	[17]: `${CDN}/chunithm/logos/17.webp`, // Verse
 	[18]: `${CDN}/chunithm/logos/18.webp`, // XVerse
 	[19]: `${CDN}/chunithm/logos/19.webp`, // X-VERSE-X
-	[20]: `${CDN}/chunithm/logos/20.webp` // Mate
+	[20]: `${CDN}/chunithm/logos/20.webp`, // Mate
+	[21]: `${CDN}/chunithm/logos/21.webp` // Mate Plus
 }
 
 export const getChunithmLogo = {

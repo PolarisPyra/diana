@@ -27,7 +27,8 @@ export const ChunithmVersions: Record<number, string> = {
 	17: "VERSE",
 	18: "X-VERSE",
 	19: "X-VERSE-X",
-	20: "MATE"
+	20: "MATE",
+	21: "MATE PLUS"
 }
 
 export const enum ChunithmAvatarCategory {
@@ -120,6 +121,7 @@ const SCORE_GRADE_THRESHOLDS = [
 ] as const
 
 const ROM_VERSION_MAPPING = [
+	{ versionNum: 25500, versionId: 21, name: "MATE_PLUS" },
 	{ versionNum: 25000, versionId: 20, name: "MATE" },
 	{ versionNum: 24500, versionId: 19, name: "X_VERSE_X" },
 	{ versionNum: 24000, versionId: 18, name: "X_VERSE" },
