@@ -7,4 +7,5 @@ import (
 	_ "github.com/PolarisPyra/diana/backend/internal/titles/cm"
 	_ "github.com/PolarisPyra/diana/backend/internal/titles/mai2"
 	_ "github.com/PolarisPyra/diana/backend/internal/titles/ongeki"
+	_ "github.com/PolarisPyra/diana/backend/internal/titles/popn"
 )

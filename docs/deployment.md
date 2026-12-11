@@ -36,7 +36,8 @@ Placeholders used below:
 - A build machine (your PC) with Go 1.27+, Node 24, `pnpm` 10.18, git and ssh. The server
   never builds anything.
 - The `cert/` folder from an ARTEMiS install (`billing.key`, `server.key`, `server.pem`),
-  and your game yaml files (`chuni.yaml`, `ongeki.yaml`, `mai2.yaml`, `cardmaker.yaml`).
+  and your game yaml files (`chuni.yaml`, `ongeki.yaml`, `mai2.yaml`, `cardmaker.yaml`, and `popn.yaml` if
+  you have one; pop'n runs with defaults without it).
 
 Commands marked **(PC)** run on your machine. Everything else runs on the server.
 

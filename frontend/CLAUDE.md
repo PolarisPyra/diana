@@ -27,6 +27,6 @@ after the backend deploy. There is no deploy script. By hand, from the repo root
   - `pnpm typecheck` (must stay at 0 errors)
   - the build
   - `pnpm check:sql` against a database migrated with `../backend/internal/db/migrations` from the same commit
-- Known SQL failures (pop'n) are listed in `scripts/check-sql.ts` as `KNOWN_FAILURES`.
+- Queries allowed to fail the SQL check go in `KNOWN_FAILURES` in `scripts/check-sql.ts` (currently none).
 - Lint is not in CI yet: it reports 70 old errors.
 - The game server is `../backend`. When both change, CI deploys the backend first.

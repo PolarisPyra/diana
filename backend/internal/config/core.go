@@ -20,6 +20,7 @@ type Core struct {
 	Chimedb  ChimedbConfig
 	Mucha    MuchaConfig
 	Cdn      CdnConfig
+	Eamuse   EamuseConfig
 }
 
 // LoadCore reads <dir>/core.yaml.
@@ -35,7 +36,7 @@ func LoadCore(dir string) (*Core, error) {
 func NewCore(t *Tree) *Core {
 	return &Core{T: t, Server: ServerConfig{t}, Title: TitleConfig{t}, Database: DatabaseConfig{t},
 		Frontend: FrontendConfig{t}, Allnet: AllnetConfig{t}, Billing: BillingConfig{t},
-		Aimedb: AimedbConfig{t}, Chimedb: ChimedbConfig{t}, Mucha: MuchaConfig{t}, Cdn: CdnConfig{t}}
+		Aimedb: AimedbConfig{t}, Chimedb: ChimedbConfig{t}, Mucha: MuchaConfig{t}, Cdn: CdnConfig{t}, Eamuse: EamuseConfig{t}}
 }
 
 // CdnConfig is the FTP storage diana-read uploads extracted images to
@@ -176,6 +177,33 @@ type MuchaConfig struct{ t *Tree }
 
 func (c MuchaConfig) Loglevel() logging.Level {
 	return logging.ParseLevel(c.t.Str("info", "mucha", "loglevel"))
+}
+
+// EamuseConfig is the eamuse section (e-amusement network for Konami games).
+type EamuseConfig struct{ t *Tree }
+
+func (c EamuseConfig) Enable() bool   { return c.t.Bool(true, "eamuse", "enable") }
+func (c EamuseConfig) UseHTTPS() bool { return c.t.Bool(false, "eamuse", "use_https") }
+func (c EamuseConfig) Loglevel() logging.Level {
+	return logging.ParseLevel(c.t.Str("info", "eamuse", "loglevel"))
+}
+
+// SharedSecret is the hex RC4 secret mixed into each packet key.
+func (c EamuseConfig) SharedSecret() string { return c.t.Str("", "eamuse", "shared_secret") }
+
+// CardKey is the 24-character key for converting card UIDs to card ids.
+func (c EamuseConfig) CardKey() string { return c.t.Str("", "eamuse", "card_key") }
+func (c EamuseConfig) KeepaliveGatewayAddr() string {
+	return c.t.Str("127.0.0.1", "eamuse", "keepalive_gateway_addr")
+}
+func (c EamuseConfig) KeepaliveCenterAddr() string {
+	return c.t.Str("127.0.0.1", "eamuse", "keepalive_center_addr")
+}
+func (c EamuseConfig) GlobalPaseliBalances() bool {
+	return c.t.Bool(true, "eamuse", "global_paseli_balances")
+}
+func (c EamuseConfig) GlobalInfinitePaseli() bool {
+	return c.t.Bool(true, "eamuse", "global_infinite_paseli")
 }
 
 // TitlePort is Utils.get_title_port.

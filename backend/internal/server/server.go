@@ -10,6 +10,7 @@ import (
 	"github.com/PolarisPyra/diana/backend/internal/chimedb"
 	"github.com/PolarisPyra/diana/backend/internal/config"
 	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/eamuse"
 	"github.com/PolarisPyra/diana/backend/internal/httpx"
 	"github.com/PolarisPyra/diana/backend/internal/logging"
 	"github.com/PolarisPyra/diana/backend/internal/mucha"
@@ -46,6 +47,7 @@ type Main struct {
 	Billing *allnet.BillingServlet // nil when billing is standalone
 	Allnet  *allnet.Servlet        // nil when allnet is standalone
 	Chimedb *chimedb.Servlet       // nil when chimedb is disabled
+	Eamuse  *eamuse.Servlet        // nil when eamuse is disabled
 }
 
 func robots(w http.ResponseWriter, r *http.Request) { httpx.Text(w, http.StatusOK, RobotsTxt) }
@@ -54,7 +56,8 @@ func dummy(w http.ResponseWriter, r *http.Request) { httpx.Text(w, http.StatusOK
 
 // NewMain builds the main app with the routes in core/app.py order: mucha,
 // robots.txt, billing (unless standalone), allnet (unless standalone, plus
-// the online update routes), chimedb (when enabled), the "/" dummy route,
+// the online update routes), chimedb (when enabled), eamuse (when enabled),
+// the "/" dummy route,
 // then each title's routes in registry order. titles must already be
 // loaded (title.Load), like TitleServlet was before MuchaServlet. log is
 // used for handler panics. It fails where Python exited (chimedb key not
@@ -83,7 +86,16 @@ func NewMain(env *title.Env, titles *title.Registry, log *logging.Logger) (*Main
 		m.Chimedb = c
 		m.Router.Add(c.Routes()...)
 	}
-	// eamuse is not ported: "/" is always the dummy route.
+	if cfg.Eamuse.Enable() {
+		e, err := eamuse.New(env)
+		if err != nil {
+			return nil, err
+		}
+		m.Eamuse = e
+		m.Router.Add(e.Routes()...)
+	}
+	// Python only had the dummy route with eamuse off (GET / was then a
+	// 405); Diana keeps it for the deploy health check.
 	m.Router.Add(router.R("/", dummy))
 
 	if titles != nil {

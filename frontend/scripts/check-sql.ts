@@ -44,9 +44,8 @@ const FILE_SUBSTITUTIONS: Record<string, string> = {
 	"routes/titles/ongeki/score-exporter.ts|bestValuePlaceholders": "(?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 0, ?, ?, ?, false, ?, false, ?, ?)"
 }
 
-// Queries expected to fail: they use tables Diana doesn't have yet (pop'n music).
-// Matched against the start of the "<file>:<line>" location.
-const KNOWN_FAILURES = ["routes/titles/konami/popn.ts:"]
+// Queries expected to fail, matched against the start of the "<file>:<line>" location.
+const KNOWN_FAILURES: string[] = []
 
 interface Query {
 	where: string

@@ -75,6 +75,19 @@ chimedb:
 mucha:
   loglevel: "info"
 
+# e-amusement network for Konami games (pop'n music). Cabinets post to
+# http://<hostname>:<port>/ and get their service URLs from services.get.
+eamuse:
+  enable: True
+  use_https: False
+  loglevel: "info"
+  shared_secret: ""          # hex; only needed for cabinets that send x-eamuse-info
+  card_key: ""               # 24 characters; converts FeliCa UIDs to card ids on registration
+  keepalive_gateway_addr: "127.0.0.1"
+  keepalive_center_addr: "127.0.0.1"
+  global_paseli_balances: True
+  global_infinite_paseli: True
+
 # Diana only: where diana-read uploads the images it extracts (FTP or
 # explicit FTPS, e.g. a Bunny storage zone). Files that already exist on
 # the server are skipped. paths maps a title to its remote folder; a title

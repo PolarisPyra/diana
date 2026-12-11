@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/PolarisPyra/diana/actions/workflows/ci.yml/badge.svg)](https://github.com/PolarisPyra/diana/actions/workflows/ci.yml)
 
-Diana is an arcade network server for SEGA ALL.Net games, written in Go with a PostgreSQL
+Diana is an arcade network server for SEGA ALL.Net games and Konami's pop'n music, written in Go with a PostgreSQL
 database. It is a port of the Python server [ARTEMiS](https://gitea.tendokyu.moe/Hay1tsme/artemis):
 the same routes, the same responses and the same database contents, so an existing ARTEMiS
 install can move over with its data. It runs as one static binary instead of a Python
@@ -17,6 +17,8 @@ environment.
 | O.N.G.E.K.I. | SDDT | `internal/titles/ongeki` |
 | maimai / maimai DX (up to CiRCLE) | SDEZ, SDEY, SDDZ, SDDK, SDCQ, SDBM, SBZF, SBXL, SDGA | `internal/titles/mai2` |
 | Card Maker | SDED | `internal/titles/cm` |
+| e-amusement (services, cardmng, facility, pcbtracker, eacoin, …) | | `internal/eamuse`, `internal/eamuse/eaapi` |
+| pop'n music (Usaneko through High☆Cheers!!) | M39 | `internal/titles/popn` |
 
 Also included:
 
@@ -27,7 +29,7 @@ Also included:
 - Deployment files for a small VPS: a systemd unit, nightly backups, logrotate and
   PostgreSQL settings.
 
-Not ported: e-amusement (eaapi), SAO and the other titles, the web frontend, memcached
+Not ported: SAO and the other titles, the web frontend, memcached
 and alembic. The `/` route always answers the "Service OK" page.
 
 ## Building
@@ -42,8 +44,8 @@ For a Linux server from another machine: `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 
 ## Configuration
 
 Copy `config/example` to `config` and edit `config/core.yaml`. The files have the same
-layout as the Python server's, so existing `chuni.yaml`, `ongeki.yaml`, `mai2.yaml` and
-`cardmaker.yaml` files work as they are. Only the `database` section of `core.yaml`
+layout as the Python server's, so existing `chuni.yaml`, `ongeki.yaml`, `mai2.yaml`,
+`cardmaker.yaml` and `popn.yaml` files work as they are. Only the `database` section of `core.yaml`
 is different:
 
     database:
@@ -90,6 +92,7 @@ Same flags as Python's `read.py`:
 
     bin/diana-read --config config --game SDHD --version 15 --binfolder /path/to/A000 --optfolder /path/to/option
     bin/diana-read --config config --game SDED --version 1 --binfolder data/cm
+    bin/diana-read --config config --game M39 --version 29 --binfolder /path/to/popn.mdb
 
 `data/cm/MU3` holds the two CSV files the Card Maker reader needs for O.N.G.E.K.I. gachas.
 

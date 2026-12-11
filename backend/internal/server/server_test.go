@@ -110,6 +110,7 @@ func TestMainRouteOrder(t *testing.T) {
 		"GET,POST,HEAD /net/delivery/instruction", "GET,POST,HEAD /sys/servlet/LoaderStateRecorder", "GET,POST,HEAD /sys/servlet/Alive",
 		"GET,HEAD /naomitest.html", "POST /report-api/Report", "GET,HEAD /dl/ini/{file:str}",
 		"POST /wc_aime/api/alive_check", "POST /qrcode/api/alive_check", "POST /wc_aime/api/get_data",
+		"POST //{model:str}/{module:str}/{method:str}", "POST /",
 		"GET,HEAD /", "POST /SDBT/{version}/{endpoint}",
 	}
 	got := m.Router.Routes()

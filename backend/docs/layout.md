@@ -6,7 +6,7 @@
     │   │   └── titles.go       blank imports that link the title packages in
     │   ├── diana-read/         static data importer (read.py); titles.go links the readers in
     │   └── diana-db/           migrate / rollback / version / list / import-mysql
-    ├── config/example/         core, chuni, ongeki, mai2, cardmaker yaml (same keys as Python)
+    ├── config/example/         core, chuni, ongeki, mai2, cardmaker, popn yaml (same keys as Python)
     ├── data/cm/MU3/            static gacha CSVs used by the Card Maker reader
     ├── deploy/                 systemd unit, nginx site, postgresql.conf for a small VPS,
     │                           nightly pg_dump timer (backup/), logrotate config,
@@ -18,7 +18,7 @@
     │   ├── config/             yaml loading; typed accessors for core.yaml
     │   ├── logging/            Python-style log lines to console and logs/<name>.log
     │   ├── db/                 pgx pool, metadata-driven Insert/Upsert/Update, migrations
-    │   │   ├── migrations/     00001_core … 00005_cozynet (embedded SQL)
+    │   │   ├── migrations/     00001_core … 00008_popn (embedded SQL)
     │   │   ├── tables_gen.go   column metadata generated from the Python SQLAlchemy tables
     │   │   └── table.go, write.go, migrate.go
     │   ├── jsonx/              ordered JSON object (Python dict), Python-compatible number,
@@ -31,6 +31,9 @@
     │   ├── aimedb/             aimedb TCP server
     │   ├── mucha/              mucha board auth / update check
     │   ├── chimedb/            chimedb
+    │   ├── eamuse/             e-amusement servlet, dispatch, core services (services,
+    │   │   │                   cardmng, facility, pcbtracker, eacoin, package, ...)
+    │   │   └── eaapi/          kbinxml/XML codec, RC4, LZ77, card id conversion
     │   ├── unity/              Unity asset bundle reader (port of the UnityPy 1.23 parts the
     │   │                       readers use): bundles, serialized files, type trees,
     │   │                       Texture2D decoding, Sprite rendering
@@ -43,7 +46,8 @@
     │       │   └── chuniread/  static data reader incl. DDS/WebP image conversion
     │       ├── ongeki/         servlet, handlers, tables, reader
     │       ├── mai2/           servlet, handlers, tables, reader, endpoint encryption
-    │       └── cm/             Card Maker servlet and reader
+    │       ├── cm/             Card Maker servlet and reader
+    │       └── popn/           pop'n music handlers (Usaneko–High☆Cheers!!), tables, reader
     ├── tools/
     │   ├── difftest/           Python-vs-Go differential tester, scenarios and seed data
     │   ├── unitytpk/           generates internal/unity/tpk.json.gz and the LZMA test vectors
