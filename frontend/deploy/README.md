@@ -12,7 +12,7 @@ browser ─► Cloudflare (proxy, TLS) ─► nginx :443 (Origin CA cert)
 - Releases live in `/opt/cozynet/releases/<utc-time>-<sha>`. `/opt/cozynet/current` is a symlink to the live one.
 - The systemd unit `cozynet.service` runs as the `cozynet` user, with secrets in `/etc/cozynet/cozynet.env`.
 - nginx only accepts 443, and ufw only lets Cloudflare's IP ranges reach it. Port 80 belongs to Diana.
-- Deploys are built on your machine by `deploy/deploy.sh`, uploaded, switched atomically and health-checked. If the health check fails, the script rolls back on its own.
+- Releases are built by GitHub Actions, uploaded, switched atomically and health-checked by the root helper `/usr/local/sbin/cozynet-release` (`deploy/cozynet-release.sh`). If the health check fails, it switches back on its own.
 
 ## Before you start
 
@@ -24,25 +24,20 @@ Diana on the VPS must already hold the production data and be the game server ca
 
 ```sh
 sudo apt update
-sudo apt install -y nginx nodejs npm
-sudo npm install -g pnpm@10.18.0
-node --version   # must be 22 or newer
+sudo apt install -y nginx nodejs
+node --version   # must be 24 (the release's argon2 build matches CI's Node 24)
 
 # nginx's default site listens on :80, which Diana owns
 sudo rm -f /etc/nginx/sites-enabled/default
 
 sudo useradd --system --home /nonexistent --shell /usr/sbin/nologin cozynet
-sudo install -d -o "$USER" -g cozynet -m 750 /opt/cozynet /opt/cozynet/releases
+sudo install -d -o root -g cozynet -m 750 /opt/cozynet /opt/cozynet/releases
 sudo install -d -o root -g cozynet -m 750 /etc/cozynet
 ```
 
-### 2. Let the deploy user restart the service
+### 2. Release helper
 
-```sh
-echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart cozynet, /usr/bin/systemctl status cozynet, /usr/bin/journalctl -u cozynet *" \
-  | sudo tee /etc/sudoers.d/cozynet
-sudo chmod 440 /etc/sudoers.d/cozynet && sudo visudo -c
-```
+Nothing to do on the server. `make setup` (see Deploying) installs `cozynet-release` and its sudoers rule from your machine.
 
 ### 3. Database role
 
@@ -134,17 +129,15 @@ sudo install -m 755 deploy/update-cloudflare-ips.sh /usr/local/sbin/
 echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/cron.d/cloudflare-ips
 ```
 
-## Deploying (from your machine)
+## Deploying
 
-1. In the repo root, create `.env.production.local` (it is gitignored). It needs `CDN_URL` and `TURNSTILE_SITE_KEY`, which get compiled into the browser bundle.
-2. Run:
+Releases come only from GitHub Actions; see `docs/ci-cd.md` at the repo root.
 
-   ```sh
-   deploy/deploy.sh               # HOST=vultr by default (an ~/.ssh/config alias)
-   deploy/deploy.sh --rollback    # back to the previous release
-   ```
+1. Create `frontend/.env.production.local` (gitignored) with `CDN_URL` and `TURNSTILE_SITE_KEY`, which get compiled into the browser bundle.
+2. Once, from the repo root on your machine: `make setup`. It installs the release helpers on the server (asks for your sudo password) and the GitHub secrets and variables, including those two values.
+3. Push to `main`, or run `make deploy TARGET=frontend`. `make rollback TARGET=frontend` goes back one release; `make status TARGET=frontend` shows what's live.
 
-The script refuses to deploy with uncommitted changes. GitHub Actions runs the same script on every push to `main` once it's set up; see `docs/ci-cd.md` at the repo root. It builds locally, uploads the release, installs production dependencies on the server, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
+CI builds `dist/`, `build/server.js` and the production `node_modules` once, uploads the tarball, and the helper unpacks it to a new release, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
 
 Logs: `sudo journalctl -u cozynet -f`
 

@@ -4,7 +4,8 @@
 #   scripts/setup-ci.sh     (or: make setup-ci)
 #
 # Needs gh (logged in), ssh access to $HOST, and a Tailscale OAuth client
-# for the tag tag:ci (docs/ci-cd.md has the steps).
+# for the tag tag:ci (docs/ci-cd.md has the steps). Run scripts/setup-server.sh
+# first (make setup runs both).
 #
 # What it does:
 #   - creates the "production" environment on GitHub, limited to main
@@ -79,9 +80,14 @@ if [ -f frontend/.env.production.local ]; then
 	done
 fi
 
-if ! ssh "$HOST" test -x /usr/local/sbin/diana-release; then
-	echo "! /usr/local/sbin/diana-release is not installed; run backend/deploy/deploy.sh --install-helper" >&2
-fi
+for h in backend/deploy/diana-release.sh frontend/deploy/cozynet-release.sh; do
+	name=$(basename "$h" .sh)
+	want=$(sha256sum "$h" | cut -d' ' -f1)
+	have=$(ssh "$HOST" "sha256sum /usr/local/sbin/$name 2>/dev/null" | cut -d' ' -f1 || true)
+	if [ "$want" != "$have" ]; then
+		echo "! /usr/local/sbin/$name is missing or out of date; run scripts/setup-server.sh" >&2
+	fi
+done
 
 gh variable set DEPLOY_ENABLED --body true
 echo "Done. Pushes to main now deploy after the checks pass."

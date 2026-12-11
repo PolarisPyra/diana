@@ -9,7 +9,7 @@ An arcade network server for SEGA ALL.Net games and its web UI, in one repo.
 | [`backend/`](backend/) | Diana, the game server: a Go/PostgreSQL port of ARTEMiS, plus `diana-db` (migrations, MySQL import) and `diana-read` (static data import) | Go, PostgreSQL |
 | [`frontend/`](frontend/) | Cozynet, the web UI: a React SPA and the Hono API it talks to, reading the backend's database | TypeScript, React, Vite, Hono, Node |
 | [`docs/`](docs/) | [deployment.md](docs/deployment.md) (fresh VPS setup) and [ci-cd.md](docs/ci-cd.md) (GitHub Actions) | |
-| [`scripts/`](scripts/) | `setup-ci.sh`, the one-time GitHub Actions setup | bash |
+| [`scripts/`](scripts/) | `setup-server.sh` and `setup-ci.sh`, the one-time deploy setup (`make setup`) | bash |
 
 The database schema, including the frontend's `cozynet_*` tables, lives in
 `backend/internal/db/migrations`. Adding a game version usually touches both halves; keeping
@@ -32,12 +32,13 @@ Development for each half is described in [backend/README.md](backend/README.md)
 
 ## Deploying
 
-Pushes to `main` deploy what changed, the backend first. From the PC:
+Releases are built and shipped only by GitHub Actions. Pushes to `main` deploy what changed,
+the backend first. To run the pipeline by hand from the PC (it needs `gh`):
 
 ```sh
-make deploy                       # backend, then frontend
-backend/deploy/deploy.sh --rollback
-frontend/deploy/deploy.sh --rollback
+make deploy                       # both halves, backend first
+make rollback TARGET=frontend     # back to the previous release
+make status                       # what's live on the server
 ```
 
 See [docs/ci-cd.md](docs/ci-cd.md) and [docs/deployment.md](docs/deployment.md).

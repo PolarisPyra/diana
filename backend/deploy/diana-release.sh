@@ -5,11 +5,12 @@
 #   diana-release rollback
 #   diana-release status
 #
-# deploy/deploy.sh uploads the tarball and calls this through sudo, so a
-# deploy only needs sudo rights for this one command, not a root shell. Install it
-# with "deploy/deploy.sh --install-helper" from the PC; that also adds the
-# sudoers rule. Re-run that whenever this file changes: the copy in
-# /usr/local/sbin is what runs, never the one inside a release.
+# The CI deploy job uploads a tarball built in GitHub Actions and calls this
+# through sudo, so the deploy user only has sudo rights for this one command,
+# not a root shell. scripts/setup-server.sh installs it as
+# /usr/local/sbin/diana-release and adds the sudoers rule. Run that again
+# whenever this file changes: the copy in /usr/local/sbin is what runs, never
+# the one inside a release.
 #
 # install:
 #   1. checks the tarball (owned by the calling user, only bin/, data/ and

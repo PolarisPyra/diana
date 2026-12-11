@@ -1,19 +1,21 @@
 # CI/CD
 
 The repo has one workflow, `.github/workflows/ci.yml`. It checks every push and pull request,
-and pushes to `main` deploy to the VPS once the checks pass. Each half deploys with its own
-script, the same one you can run from your PC: `backend/deploy/deploy.sh` and
-`frontend/deploy/deploy.sh`.
+and pushes to `main` deploy to the VPS once the checks pass. It is the only way releases reach
+the server: there are no deploy scripts, and nothing is built on the PC or the VPS.
 
 ## What runs
 
 | Job | Runs when | What it does |
 |---|---|---|
 | `changes` | always | works out which halves changed (`.md` files and `backend/docs` don't count) |
-| `backend-check` | `backend/` or the workflow changed | gofmt, go vet, go test against PostgreSQL, build, `bash -n` on the scripts |
-| `frontend-check` | `frontend/`, the migrations in `backend/internal/db/migrations` or the workflow changed | typecheck, build, `bash -n`, and every SQL query PREPAREd against the schema built from the backend's migrations in the same commit |
-| `deploy-backend` | push to `main`, `backend/` changed, checks passed | build, upload, pg_dump, migrate, restart, health check, switch back on failure |
-| `deploy-frontend` | push to `main`, `frontend/` changed, checks passed, backend deploy didn't fail | build, upload, install prod deps, switch, restart, health check, switch back on failure |
+| `backend-check` | `backend/` or the workflow changed | gofmt, go vet, go test against PostgreSQL, Linux build, `bash -n` on the scripts; uploads the `backend-release` artifact |
+| `frontend-check` | `frontend/`, the migrations in `backend/internal/db/migrations` or the workflow changed | typecheck, build, `bash -n`, packs `dist/`, `build/` and the production `node_modules` as the `frontend-release` artifact, and PREPAREs every SQL query against the schema built from the backend's migrations in the same commit |
+| `deploy-backend` | push to `main`, `backend/` changed, checks passed | uploads the artifact; `diana-release` backs up, migrates, restarts, health-checks and switches back on failure |
+| `deploy-frontend` | push to `main`, `frontend/` changed, checks passed, backend deploy didn't fail | uploads the artifact; `cozynet-release` switches, restarts, health-checks and switches back on failure |
+
+The artifact a deploy ships is the one its check job built and tested, kept for 14 days. Each
+deploy job ends with the server's release list in the run summary.
 
 - The frontend deploys after the backend, so a commit that adds a migration and the queries
   that use it gets the migration in first. If the backend deploy fails, the frontend isn't
@@ -23,9 +25,10 @@ script, the same one you can run from your PC: `backend/deploy/deploy.sh` and
 - Pull requests run the checks only. Forks never see the deploy secrets.
 - Deploys of the same half queue instead of overlapping.
 - The deploy jobs are off until the repo variable `DEPLOY_ENABLED` is `true`. `scripts/setup-ci.sh` sets it.
-- **Deploy or roll back from GitHub:** Actions → CI → Run workflow, then pick the target
-  (`both`, `backend` or `frontend`) and the action (`deploy` or `rollback`).
-- **Roll back from the PC:** `backend/deploy/deploy.sh --rollback` or `frontend/deploy/deploy.sh --rollback`.
+- **By hand:** Actions → CI → Run workflow, then pick the target (`both`, `backend` or `frontend`)
+  and the action (`deploy`, `rollback` or `status`). From the PC, `make deploy`, `make rollback`
+  and `make status` do the same through `gh` (`TARGET=backend` or `TARGET=frontend` for one half).
+  A manual deploy runs the checks first.
 - The frontend's lint isn't part of the checks yet: `pnpm lint` reports 70 old errors.
 
 ## How the runner reaches the server
@@ -38,16 +41,17 @@ The VPS only accepts ssh over Tailscale, on port 2222. Each deploy job uses
    (`from="100.64.0.0/10,..."`) and can't forward ports or get a terminal (`restrict`)
 3. checks the server against a stored host key (`StrictHostKeyChecking yes`)
 
-Then the job runs the deploy script.
+Installing a release needs root. The deploy doesn't get a root shell: it can run two fixed
+commands with `sudo -n`, allowed by `/etc/sudoers.d/release-helpers`:
 
-The backend needs root to install a release. The deploy doesn't use a root shell. It uses one
-fixed command, `/usr/local/sbin/diana-release`, which is a copy of `backend/deploy/diana-release.sh`.
-A sudoers rule lets your user run that command without a password. The helper:
-- only accepts a tarball with `bin/`, `data/` and `deploy/` in it, and no links
-- backs up the database first
-- puts the old release back if migrations or the health check fail
+| Helper | Source | Checks and does |
+|---|---|---|
+| `/usr/local/sbin/diana-release` | `backend/deploy/diana-release.sh` | only `bin/`, `data/`, `deploy/`, no links; backs up the database first; puts the old release back if migrations or the health check fail |
+| `/usr/local/sbin/cozynet-release` | `frontend/deploy/cozynet-release.sh` | only `dist/`, `build/`, `node_modules/`, `package.json`, `pnpm-lock.yaml`, no links; releases owned by `root:cozynet`; puts the old release back if `/api/` doesn't answer 401 |
 
-The frontend only needs `systemctl restart cozynet`, which already has its own sudoers rule.
+Both take `install <tarball> <id> <keep>`, `rollback` and `status`. CI can't change them. Before
+each deploy the job compares the installed helper with the one in the commit and stops with
+"run scripts/setup-server.sh" if they differ.
 
 ## One-time setup
 
@@ -72,14 +76,15 @@ In the admin console:
    - Tag: `tag:ci`
    - Keep the client ID and secret for step 3.
 
-### 2. The backend's release helper **(PC, asks for your sudo password once)**
+### 2. The release helpers **(PC, asks for your sudo password once)**
 
 ```sh
-backend/deploy/deploy.sh --install-helper
+scripts/setup-server.sh      # or: make setup-server
 ```
 
-Run it again whenever `backend/deploy/diana-release.sh` changes. CI doesn't update the helper;
-only you can, because it runs as root.
+It installs both helpers and the sudoers rule, and removes the old `/etc/sudoers.d/diana-release`.
+Run it again whenever either helper changes. CI doesn't update them; only you can, because
+they run as root. `make setup` runs this step and the next one.
 
 ### 3. GitHub secrets and variables **(PC, once)**
 
@@ -113,9 +118,10 @@ Required reviewers.
 | What | How |
 |---|---|
 | Deploy | push to `main` |
-| Deploy from the PC | `make deploy` (backend, then frontend), or either half's `deploy/deploy.sh` |
-| Roll back | Actions → CI → Run workflow → `rollback`, or `<half>/deploy/deploy.sh --rollback` |
-| What's live (backend) | `backend/deploy/deploy.sh --status` |
+| Deploy by hand | `make deploy` (both, backend first), or `make deploy TARGET=frontend` |
+| Roll back | `make rollback TARGET=backend` (or `frontend`), or Actions → CI → Run workflow → `rollback` |
+| What's live | `make status`, or the summary of the last deploy run |
+| A helper changed | `scripts/setup-server.sh` before pushing |
 | Turn deploys off | `gh variable set DEPLOY_ENABLED --body false` |
 | Rotate the deploy key | `scripts/setup-ci.sh` again |
 | Revoke the deploy key | delete its `github-actions-diana` line from `~/.ssh/authorized_keys` on the VPS |
@@ -130,6 +136,7 @@ Required reviewers.
 | Tailscale step fails | OAuth client is missing the Auth Keys write scope or `tag:ci`, or `tag:ci` has no `tagOwners` entry |
 | ssh times out | the policy doesn't let `tag:ci` reach the VPS on tcp:2222 |
 | `Host key verification failed` | the VPS's host key changed; run `scripts/setup-ci.sh` again |
-| `sudo: a password is required` (backend) | the helper or its sudoers rule is missing: `backend/deploy/deploy.sh --install-helper` |
-| `sudo: a password is required` (frontend) | `/etc/sudoers.d/cozynet` is missing the `systemctl restart cozynet` rule |
+| `sudo: a password is required` | a helper or `/etc/sudoers.d/release-helpers` is missing: `scripts/setup-server.sh` |
+| `... is missing or differs from ...` | a helper changed in the repo but not on the server: `scripts/setup-server.sh`, then re-run the job |
+| Deploy fails at "Download" | the check job's artifact expired (14 days); re-run the whole workflow |
 | `backup failed, nothing changed` | `diana-backup.service` failed: `journalctl -u diana-backup` on the VPS |

@@ -1,8 +1,16 @@
 name: CI
 
-# One workflow for the monorepo. Each half is checked only when its files change,
-# and pushes to main deploy what changed: the backend first (it runs the
-# migrations), then the frontend.
+# One workflow for the monorepo, and the only way releases reach the server.
+#
+# - Each half is checked only when its files change. The check jobs also build
+#   the release tarballs, so what gets deployed is exactly what was tested.
+# - Pushes to main deploy what changed: the backend first (it backs up the
+#   database and runs the migrations), then the frontend.
+# - On the server, a root helper per half (backend/deploy/diana-release.sh,
+#   frontend/deploy/cozynet-release.sh) unpacks, switches, restarts,
+#   health-checks and switches back on failure.
+# - Actions -> CI -> Run workflow deploys, rolls back or shows the status of
+#   either half by hand (or: make deploy / make rollback / make status).
 on:
   push:
     branches: [main]
@@ -15,18 +23,26 @@ on:
         options: [both, backend, frontend]
         default: both
       action:
-        description: deploy builds the selected branch; rollback switches the server to the previous release
+        description: deploy builds and ships main; rollback switches to the previous release; status lists releases
         type: choice
-        options: [deploy, rollback]
+        options: [deploy, rollback, status]
         default: deploy
 
 permissions:
   contents: read
   pull-requests: read
 
+# A newer push to a pull request cancels its older run. Other runs each get
+# their own group: a run on main is never cancelled or skipped, because each
+# push only deploys what that push changed.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       backend: ${{ steps.pick.outputs.backend }}
       frontend: ${{ steps.pick.outputs.frontend }}
@@ -78,6 +94,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -111,14 +128,23 @@ jobs:
       - name: test
         run: go test -p 1 -count=1 ./...
       - name: build
-        run: CGO_ENABLED=0 make build
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 make build
       - name: shell scripts
-        run: bash -n deploy/deploy.sh deploy/diana-release.sh deploy/sync-config.sh ../scripts/setup-ci.sh
+        run: bash -n deploy/diana-release.sh deploy/sync-config.sh ../scripts/*.sh
+      - name: Package the release
+        run: tar czf ../backend-release.tgz bin/diana bin/diana-db bin/diana-read data deploy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-release
+          path: backend-release.tgz
+          retention-days: 14
+          if-no-files-found: error
 
   frontend-check:
     needs: changes
     if: needs.changes.outputs.frontend_sql == 'true' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -154,7 +180,22 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: pnpm run build
       - name: shell scripts
-        run: bash -n deploy/deploy.sh deploy/update-cloudflare-ips.sh
+        run: bash -n deploy/cozynet-release.sh deploy/update-cloudflare-ips.sh
+      # dist/ (static files for nginx), build/server.js (the API) and only the
+      # API's runtime dependencies, as plain files: no installs on the server.
+      - name: Package the release
+        run: |
+          stage=$(mktemp -d)
+          cp -r dist build package.json pnpm-lock.yaml "$stage/"
+          (cd "$stage" && pnpm install --prod --frozen-lockfile --config.node-linker=hoisted --reporter=silent)
+          find "$stage/node_modules" -name .bin -type d -prune -exec rm -rf {} +
+          tar czf ../frontend-release.tgz --hard-dereference -C "$stage" dist build node_modules package.json pnpm-lock.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-release
+          path: frontend-release.tgz
+          retention-days: 14
+          if-no-files-found: error
 
       # Every SQL query in src/server is PREPAREd against the schema from
       # backend/internal/db/migrations in this same commit.
@@ -174,8 +215,9 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/aime
         run: pnpm run check:sql
 
-  # Deploys to the VPS after the checks pass, or rolls back on request.
-  # Off until the repo variable DEPLOY_ENABLED is "true" (scripts/setup-ci.sh sets it).
+  # Ships the tarball from the check job to the server, or rolls back / shows
+  # status on request. Off until the repo variable DEPLOY_ENABLED is "true"
+  # (scripts/setup-ci.sh sets it).
   deploy-backend:
     needs: [changes, backend-check]
     if: >-
@@ -184,20 +226,30 @@ jobs:
       (
         (github.event_name == 'push' && needs.backend-check.result == 'success') ||
         (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.backend-check.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
+        (github.event_name == 'workflow_dispatch' && inputs.action != 'deploy')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     concurrency:
       group: deploy-backend
       cancel-in-progress: false
+    env:
+      ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'deploy' }}
+      HELPER: /usr/local/sbin/diana-release
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          sparse-checkout: |
+            .github
+            backend/deploy/diana-release.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        if: env.ACTION == 'deploy'
+        with:
+          name: backend-release
       - uses: ./.github/actions/vps-access
+        id: vps
         with:
           ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -206,15 +258,41 @@ jobs:
           ssh-host: ${{ vars.SSH_HOST }}
           ssh-port: ${{ vars.SSH_PORT }}
           ssh-user: ${{ vars.SSH_USER }}
+      # The helper runs as root, so CI can't update it; scripts/setup-server.sh does.
+      - name: Check the server's release helper
+        if: env.ACTION == 'deploy'
+        run: |
+          want=$(sha256sum backend/deploy/diana-release.sh | cut -d' ' -f1)
+          have=$(ssh vultr "sha256sum $HELPER 2>/dev/null" | cut -d' ' -f1 || true)
+          if [ "$have" != "$want" ]; then
+            echo "::error::$HELPER on the server is missing or differs from backend/deploy/diana-release.sh. Run scripts/setup-server.sh from your PC."
+            exit 1
+          fi
       - name: Deploy
-        if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
-        run: backend/deploy/deploy.sh
+        if: env.ACTION == 'deploy'
+        run: |
+          id=$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::12}
+          tmp=$(ssh vultr 'mktemp /tmp/backend-release.XXXXXX')
+          trap 'ssh vultr "rm -f $tmp"' EXIT
+          scp -q backend-release.tgz "vultr:$tmp"
+          ssh -T vultr "sudo -n $HELPER install $tmp $id 5"
+          echo "Backend: deployed `$id`" >> "$GITHUB_STEP_SUMMARY"
       - name: Roll back
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
-        run: backend/deploy/deploy.sh --rollback
+        if: env.ACTION == 'rollback'
+        run: |
+          ssh -T vultr "sudo -n $HELPER rollback" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Status
+        if: always() && steps.vps.outcome == 'success'
+        run: |
+          {
+            echo 'Backend releases on the server:'
+            echo '```'
+            ssh -T vultr "sudo -n $HELPER status"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Runs after deploy-backend so new migrations are in before new queries go out.
-  # If the backend deploy fails, the frontend isn't deployed.
+  # If the backend check or deploy fails, the frontend isn't deployed.
   deploy-frontend:
     needs: [changes, backend-check, frontend-check, deploy-backend]
     if: >-
@@ -225,24 +303,30 @@ jobs:
       (
         (github.event_name == 'push' && needs.frontend-check.result == 'success') ||
         (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.frontend-check.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
+        (github.event_name == 'workflow_dispatch' && inputs.action != 'deploy')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     concurrency:
       group: deploy-frontend
       cancel-in-progress: false
+    env:
+      ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'deploy' }}
+      HELPER: /usr/local/sbin/cozynet-release
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
         with:
-          package_json_file: frontend/package.json
-      - uses: actions/setup-node@v5
+          sparse-checkout: |
+            .github
+            frontend/deploy/cozynet-release.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        if: env.ACTION == 'deploy'
         with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          name: frontend-release
       - uses: ./.github/actions/vps-access
+        id: vps
         with:
           ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -251,14 +335,35 @@ jobs:
           ssh-host: ${{ vars.SSH_HOST }}
           ssh-port: ${{ vars.SSH_PORT }}
           ssh-user: ${{ vars.SSH_USER }}
-      - name: Build settings
-        env:
-          CDN_URL: ${{ vars.CDN_URL }}
-          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-        run: printf 'CDN_URL=%s\nTURNSTILE_SITE_KEY=%s\n' "$CDN_URL" "$TURNSTILE_SITE_KEY" > frontend/.env.production.local
+      # The helper runs as root, so CI can't update it; scripts/setup-server.sh does.
+      - name: Check the server's release helper
+        if: env.ACTION == 'deploy'
+        run: |
+          want=$(sha256sum frontend/deploy/cozynet-release.sh | cut -d' ' -f1)
+          have=$(ssh vultr "sha256sum $HELPER 2>/dev/null" | cut -d' ' -f1 || true)
+          if [ "$have" != "$want" ]; then
+            echo "::error::$HELPER on the server is missing or differs from frontend/deploy/cozynet-release.sh. Run scripts/setup-server.sh from your PC."
+            exit 1
+          fi
       - name: Deploy
-        if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
-        run: frontend/deploy/deploy.sh
+        if: env.ACTION == 'deploy'
+        run: |
+          id=$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::12}
+          tmp=$(ssh vultr 'mktemp /tmp/frontend-release.XXXXXX')
+          trap 'ssh vultr "rm -f $tmp"' EXIT
+          scp -q frontend-release.tgz "vultr:$tmp"
+          ssh -T vultr "sudo -n $HELPER install $tmp $id 5"
+          echo "Frontend: deployed `$id`" >> "$GITHUB_STEP_SUMMARY"
       - name: Roll back
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
-        run: frontend/deploy/deploy.sh --rollback
+        if: env.ACTION == 'rollback'
+        run: |
+          ssh -T vultr "sudo -n $HELPER rollback" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Status
+        if: always() && steps.vps.outcome == 'success'
+        run: |
+          {
+            echo 'Frontend releases on the server:'
+            echo '```'
+            ssh -T vultr "sudo -n $HELPER status"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

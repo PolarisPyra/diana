@@ -3,6 +3,7 @@
 - `backend/`: Diana, the Go/PostgreSQL game server (port of ARTEMiS). See `backend/CLAUDE.md`.
 - `frontend/`: Cozynet, a Hono API and React SPA that reads the backend's database. See `frontend/CLAUDE.md`.
 - `docs/deployment.md`: fresh VPS setup. `docs/ci-cd.md`: GitHub Actions.
+- `scripts/setup-server.sh`: installs the root release helpers and their sudoers rule (user runs it, needs sudo).
 - `scripts/setup-ci.sh`: one-time GitHub Actions setup (secrets, deploy key, Tailscale).
 
 Until 2026-12 these were two repos, PolarisPyra/diana and PolarisPyra/Cozynet. Both histories are kept
@@ -22,9 +23,12 @@ here (`git log -- frontend/...` works).
   - path filters decide which halves are checked and deployed
   - `deploy-frontend` waits for `deploy-backend`, so migrations land first
   - the shared ssh/Tailscale steps are in `.github/actions/vps-access`
-- From the PC: `make deploy` (backend, then frontend), or each half's `deploy/deploy.sh`.
-  The whole tree must be clean (`ALLOW_DIRTY=1` overrides that).
-- Never run the deploy scripts on the VPS.
+  - the check jobs build the release tarballs; the deploy jobs only upload them and run the
+    server's root helper (`diana-release` or `cozynet-release`) with `sudo -n`
+- There are no deploy scripts. Releases only come from CI. `make deploy|rollback|status [TARGET=backend|frontend]`
+  triggers the workflow through `gh`.
+- After editing `backend/deploy/diana-release.sh` or `frontend/deploy/cozynet-release.sh`, the user must run
+  `scripts/setup-server.sh`; deploys fail with a drift error until then.
 
 ## Rules
 

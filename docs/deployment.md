@@ -162,7 +162,7 @@ provider's automatic backups or take a snapshot.
 
 ### 1.6 ssh alias **(PC)**
 
-`deploy.sh` and `diana-read --ssh` use this alias. Add it to `~/.ssh/config`:
+`scripts/setup-server.sh`, `scripts/setup-ci.sh` and `diana-read --ssh` use this alias. Add it to `~/.ssh/config`:
 
 ```
 Host vps
@@ -355,34 +355,25 @@ Cozynet. The repo README has the details.
 
 ### 3.8 Updating Diana
 
-**(PC)** Once, install the release helper. It asks for your sudo password:
+Updates go through GitHub Actions only: push to `main`, and CI tests, builds and deploys. Set it up
+once as described in [ci-cd.md](ci-cd.md):
 
 ```sh
-backend/deploy/deploy.sh --install-helper
+HOST=vps make setup     # (PC) installs the release helpers on the server, then the GitHub secrets
 ```
 
-This copies `backend/deploy/diana-release.sh` to `/usr/local/sbin/diana-release` and adds a sudoers
-rule so your user can run that one command without a password. Run it again whenever
-`backend/deploy/diana-release.sh` changes. After that, from the repo root, with everything committed:
+To deploy, roll back or check by hand: Actions → CI → Run workflow, or from the PC
+`make deploy`, `make rollback` or `make status` (add `TARGET=backend` for the backend only).
 
-```sh
-backend/deploy/deploy.sh               # build, upload, back up, migrate, restart, health check
-backend/deploy/deploy.sh --rollback    # back to the previous release
-backend/deploy/deploy.sh --status      # current release and the ones kept
-```
-
-A deploy does the following:
-- builds the Linux binaries and unpacks them into `/opt/diana/releases/<utc-time>-<sha>`
+A deploy does the following, through `/usr/local/sbin/diana-release` (`backend/deploy/diana-release.sh`):
+- unpacks the Linux binaries built by CI into `/opt/diana/releases/<utc-time>-<sha>`
 - runs `diana-backup.service`, and stops if the backup fails
 - switches the `bin`, `data` and `deploy` symlinks and runs `diana-db migrate` as `diana`
 - restarts Diana and waits for a 200 on `http://127.0.0.1/`
 - if migrate or the health check fails, puts the previous release back
 - keeps the last 5 releases
 
-Settings: `HOST` (default `vultr`), `KEEP` (default 5) and `ALLOW_DIRTY=1`.
-To deploy from GitHub Actions on every push, see [ci-cd.md](ci-cd.md).
-
-Without the script, do it by hand: `make build` as in 3.1, upload as in 3.3, then on the server:
+If GitHub Actions is down and a fix can't wait, do it by hand: `make build` as in 3.1, upload as in 3.3, then on the server:
 
 ```sh
 # after unpacking into $R and switching the symlinks (3.3):
@@ -407,18 +398,13 @@ sudo npm install -g pnpm@10.18.0
 sudo rm -f /etc/nginx/sites-enabled/default    # its port 80 belongs to Diana
 
 sudo useradd --system --home /nonexistent --shell /usr/sbin/nologin cozynet
-sudo install -d -o "$USER" -g cozynet -m 750 /opt/cozynet /opt/cozynet/releases
+sudo install -d -o root -g cozynet -m 750 /opt/cozynet /opt/cozynet/releases
 sudo install -d -o root -g cozynet -m 750 /etc/cozynet
 sudo usermod -aG cozynet www-data   # nginx must be able to read /opt/cozynet, or every file is a 403
 ```
 
-Let your user restart the service without a password, so `deploy.sh` can do it:
-
-```sh
-echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart cozynet, /usr/bin/systemctl status cozynet, /usr/bin/journalctl -u cozynet *" \
-  | sudo tee /etc/sudoers.d/cozynet
-sudo chmod 440 /etc/sudoers.d/cozynet && sudo visudo -c
-```
+Releases are installed by `/usr/local/sbin/cozynet-release` (`frontend/deploy/cozynet-release.sh`),
+which `make setup` installs in 4.6.
 
 **(PC)** From the repo root, copy the deploy files over:
 
@@ -498,25 +484,26 @@ sudo install -m 755 ~/cozynet-deploy/update-cloudflare-ips.sh /usr/local/sbin/
 echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/cron.d/cloudflare-ips
 ```
 
-### 4.6 Deploy **(PC)**
+### 4.6 Deploy
 
-Create `frontend/.env.production.local` (it's gitignored) with the values that get
-compiled into the browser bundle:
+Releases are built and shipped by GitHub Actions; nothing is built on the PC or the server. Once
+both Diana and the Cozynet folders above exist:
 
-```
-CDN_URL=https://your-cdn.example
-TURNSTILE_SITE_KEY=...
-```
+1. **(PC)** Put the values that get compiled into the browser bundle in
+   `frontend/.env.production.local` (gitignored). `make setup-ci` copies them to GitHub repo variables:
 
-Then deploy:
+   ```
+   CDN_URL=https://your-cdn.example
+   TURNSTILE_SITE_KEY=...
+   ```
 
-```sh
-HOST=vps frontend/deploy/deploy.sh               # build, upload, switch, restart, health check
-HOST=vps frontend/deploy/deploy.sh --rollback    # back to the previous release
-```
+2. **(PC)** `HOST=vps make setup`, as described in [ci-cd.md](ci-cd.md). It installs the release
+   helpers on the server and the deploy secrets on GitHub.
+3. Deploy: push to `main`, or Actions → CI → Run workflow with target `frontend`, or `make deploy TARGET=frontend`.
 
-The script refuses to run with uncommitted changes. To deploy from GitHub Actions on every push, see [ci-cd.md](ci-cd.md). It keeps the last 5 releases in
-`/opt/cozynet/releases` and rolls back on its own if the health check fails.
+Each deploy unpacks into `/opt/cozynet/releases/<utc-time>-<sha>`, points `current` at it,
+restarts `cozynet` and checks `/api/`. If the check fails it points `current` back. The last 5
+releases are kept.
 
 Check it on the server. `/api/` answers 401 when nobody is logged in, which means it's
 working:
@@ -568,9 +555,8 @@ And:
 | Diana logs | `journalctl -u diana -f` and `/opt/diana/logs/` |
 | Cozynet logs | `journalctl -u cozynet -f`, `/var/log/nginx/cozynet.*.log` |
 | Restart | `sudo systemctl restart diana` / `cozynet` |
-| Update Diana | push to `main` ([ci-cd.md](ci-cd.md)), or `backend/deploy/deploy.sh` (3.8) |
-| Update Cozynet | push to `main` ([ci-cd.md](ci-cd.md)), or `HOST=vps frontend/deploy/deploy.sh` (4.6) |
-| Roll back either | `backend/deploy/deploy.sh --rollback` or `frontend/deploy/deploy.sh --rollback` |
+| Update Diana or Cozynet | push to `main` ([ci-cd.md](ci-cd.md)) |
+| Deploy, roll back or check by hand | Actions → CI → Run workflow, or `make deploy` / `make rollback` / `make status` (`TARGET=backend` or `frontend` for one half) |
 | Game yaml changed | edit in `/opt/diana/config`, then restart diana |
 | Backups | `systemctl list-timers diana-backup.timer` |
 

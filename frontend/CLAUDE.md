@@ -7,27 +7,26 @@ This is `frontend/` of the monorepo (see `../CLAUDE.md`). Server setup is in `de
 ## Deploying
 
 Pushes to `main` that change `frontend/` deploy automatically after CI passes (`../.github/workflows/ci.yml`),
-after the backend deploy, once `../scripts/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
+after the backend deploy. There is no deploy script. By hand, from the repo root:
+`make deploy TARGET=frontend`, `make rollback TARGET=frontend`, `make status TARGET=frontend`.
 
-```sh
-deploy/deploy.sh               # build, upload, install prod deps, switch, restart, health check
-deploy/deploy.sh --rollback    # back to the previous release
-```
-
-- The tree must be clean (`ALLOW_DIRTY=1` overrides that).
-- Settings: `HOST=vultr`, `APP=/opt/cozynet`, `KEEP=5`.
-- It needs `.env.production.local` (gitignored) with `CDN_URL` and `TURNSTILE_SITE_KEY`, which are baked
-  into the bundle. In CI they come from repo variables.
+- `frontend-check` builds the release tarball: `dist/`, `build/server.js` and a `node_modules` with only the
+  API's runtime deps (hoisted, hard links dereferenced). Nothing is installed on the server.
+  - **Only packages the API imports at runtime go in `dependencies`.** Everything for the browser bundle or
+    tooling goes in `devDependencies`, or the release gets bigger (or breaks if a server import is a devDependency).
+- `CDN_URL` and `TURNSTILE_SITE_KEY` are baked into the bundle; CI reads them from repo variables
+  (`../scripts/setup-ci.sh` copies them from `.env.production.local`).
+- The server side is `deploy/cozynet-release.sh`, installed as `/usr/local/sbin/cozynet-release` by
+  `../scripts/setup-server.sh` (the user runs it; rerun after editing the helper).
 - Server layout:
   - Releases are in `/opt/cozynet/releases/<utc-time>-<sha>`, with `current` as a symlink to the live one.
-  - Releases are owned by `polaris:cozynet`.
+  - Releases are owned by `root:cozynet`, mode 750/640. CI keeps 5.
   - Secrets are in `/etc/cozynet/cozynet.env`.
-- Restarting uses `sudo -n systemctl restart cozynet`, which is passwordless through `/etc/sudoers.d/cozynet`.
-- Health check: `/api/` on 127.0.0.1:3000 answers 401. If it doesn't, the script switches back.
+- Health check: `/api/` on 127.0.0.1:3000 answers 401. If it doesn't, the helper switches back and deletes the release.
 - CI runs:
   - `pnpm typecheck` (must stay at 0 errors)
   - the build
   - `pnpm check:sql` against a database migrated with `../backend/internal/db/migrations` from the same commit
 - Known SQL failures (pop'n) are listed in `scripts/check-sql.ts` as `KNOWN_FAILURES`.
 - Lint is not in CI yet: it reports 70 old errors.
-- The game server is `../backend`. `make deploy` at the root deploys both, backend first.
+- The game server is `../backend`. When both change, CI deploys the backend first.

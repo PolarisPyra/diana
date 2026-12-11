@@ -6,19 +6,14 @@ CI/CD is in `../docs/ci-cd.md`.
 
 ## Deploying
 
-Pushes to `main` that change `backend/` deploy automatically after CI passes (`../.github/workflows/ci.yml`),
-once `../scripts/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
-
-```sh
-deploy/deploy.sh                    # build, upload, pg_dump, migrate, restart, health check
-deploy/deploy.sh --rollback         # back to the previous release
-deploy/deploy.sh --status           # current release and the ones kept
-deploy/deploy.sh --install-helper   # (re)install the server helper; asks for sudo password
-```
+Pushes to `main` that change `backend/` deploy automatically after CI passes (`../.github/workflows/ci.yml`).
+CI builds the release tarball once in `backend-check` and `deploy-backend` ships it. There is no deploy script.
+By hand, from the repo root: `make deploy TARGET=backend`, `make rollback TARGET=backend`, `make status TARGET=backend`.
 
 - The server side is `deploy/diana-release.sh`, installed as `/usr/local/sbin/diana-release`.
-  - A sudoers rule in `/etc/sudoers.d/diana-release` lets `polaris` run it without a password.
-  - After editing `deploy/diana-release.sh`, the user has to rerun `--install-helper`. CI can't update it.
+  - A sudoers rule in `/etc/sudoers.d/release-helpers` lets `polaris` run it without a password.
+  - After editing `deploy/diana-release.sh`, the user has to rerun `../scripts/setup-server.sh`. CI can't update it;
+    it checks the installed copy's sha256 and fails the deploy if it differs.
   - Claude has no sudo on the server.
 - What the helper does:
   - checks the tarball
@@ -27,11 +22,10 @@ deploy/deploy.sh --install-helper   # (re)install the server helper; asks for su
   - switches `/opt/diana/{bin,data,deploy}` and runs `diana-db migrate` as `diana`
   - restarts Diana and waits for a 200 on `http://127.0.0.1/`
   - if migrate or the health check fails, switches back and deletes the failed release
-- Settings: `HOST=vultr`, `KEEP=5`, `ALLOW_DIRTY=1`.
+- CI keeps 5 releases.
 - Config is in `/opt/diana/config` and certs in `/opt/diana/cert` (root:diana 750, unreadable without sudo).
 - Migrations are embedded in the binary (`internal/db/migrations`).
-- The web UI is `../frontend`, which has its own `deploy/deploy.sh`. `make deploy` at the root runs both,
-  backend first. The Go module is `github.com/PolarisPyra/diana/backend`.
+- The web UI is `../frontend`. When both change, CI deploys the backend first. The Go module is `github.com/PolarisPyra/diana/backend`.
 
 ## Notes
 

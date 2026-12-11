@@ -1,8 +1,13 @@
 # Diana monorepo: backend/ (Go game server) and frontend/ (Cozynet web UI and API).
 # Each half also works on its own: make -C backend ..., cd frontend && pnpm ...
+#
+# Releases are built and shipped only by GitHub Actions (.github/workflows/ci.yml).
+# The deploy/rollback/status targets here just start that workflow with gh.
+
+TARGET ?= both
 
 .PHONY: all install build build-backend build-frontend test check check-backend check-frontend \
-	deploy deploy-backend deploy-frontend rollback-backend rollback-frontend status setup-ci clean
+	deploy rollback status setup setup-server setup-ci clean
 
 all: build
 
@@ -33,25 +38,16 @@ check-frontend:
 	@if [ -n "$$DATABASE_URL" ]; then cd frontend && pnpm run check:sql; \
 	else echo "DATABASE_URL not set; skipping the SQL check"; fi
 
-# Backend first: it runs the migrations the frontend's queries may need.
-deploy:
-	backend/deploy/deploy.sh
-	frontend/deploy/deploy.sh
+# make deploy | rollback | status [TARGET=both|backend|frontend]
+deploy rollback status:
+	gh workflow run ci.yml --ref main -f target=$(TARGET) -f action=$@
+	@sleep 3; gh run list --workflow ci.yml --limit 1
 
-deploy-backend:
-	backend/deploy/deploy.sh
+# One-time setup (and again whenever a release helper changes).
+setup: setup-server setup-ci
 
-deploy-frontend:
-	frontend/deploy/deploy.sh
-
-rollback-backend:
-	backend/deploy/deploy.sh --rollback
-
-rollback-frontend:
-	frontend/deploy/deploy.sh --rollback
-
-status:
-	backend/deploy/deploy.sh --status
+setup-server:
+	scripts/setup-server.sh
 
 setup-ci:
 	scripts/setup-ci.sh
