@@ -1,9 +1,10 @@
 import { Hono } from "hono"
 
-import { db } from "@/server/db"
-import { rethrowWithMessage } from "@/server/utils/error"
 import { DB } from "@/app/shared/types"
+import { db } from "@/server/db"
 import type { Row } from "@/server/db"
+import { STATIC_TTL_MS, cached, hasWebPermission } from "@/server/utils/cache"
+import { rethrowWithMessage } from "@/server/utils/error"
 
 const ChunithmStaticMusic = new Hono().get("chuni_static_music", async c => {
 	try {
@@ -11,6 +12,7 @@ const ChunithmStaticMusic = new Hono().get("chuni_static_music", async c => {
 		const version = versions.chunithm_version
 		const ULTIMA_CHART_ID = 4
 		const ULTIMA_MINIMUM_VERSION = 11
+		const allowed = await hasWebPermission(userId)
 
 		const query = `
 			WITH song_chart_versions AS (
@@ -60,10 +62,9 @@ const ChunithmStaticMusic = new Hono().get("chuni_static_music", async c => {
 				AND m."chartId" = scv."chartId"
 				AND m.version = COALESCE(uv.latest_ultima_version, scv.latest_version)
 			LEFT JOIN chuni_static_opts o ON m.opt = o.id
-			LEFT JOIN cozynet_web_permissions dwp ON dwp."user" = ?
 			WHERE
 				-- Permission checks
-				(dwp.status = 1 OR o."isEnable" = true OR o.name = 'A000' OR o.name IS NULL)
+				(?::boolean OR o."isEnable" = true OR o.name = 'A000' OR o.name IS NULL)
 				-- Exclude specific songs
 				AND scv."songId" NOT IN (SELECT "songId" FROM excluded_songs)
 				-- ULTIMA chart version filter
@@ -76,17 +77,17 @@ const ChunithmStaticMusic = new Hono().get("chuni_static_music", async c => {
 			version,
 			ULTIMA_CHART_ID,
 			ULTIMA_MINIMUM_VERSION,
-			userId,
+			allowed,
 			ULTIMA_CHART_ID,
 			ULTIMA_MINIMUM_VERSION
 		]
 
-		const [results] = await db.execute<(DB.ChuniStaticMusic & Row)[]>(
-			query,
-			params
-		)
+		const rows = await cached(`chuni_static_music:${version}:${allowed}`, STATIC_TTL_MS, async () => {
+			const [results] = await db.execute<(DB.ChuniStaticMusic & Row)[]>(query, params)
+			return results
+		})
 
-		return c.json(results)
+		return c.json(rows)
 	} catch (error) {
 		throw rethrowWithMessage("Failed to get static music", error)
 	}

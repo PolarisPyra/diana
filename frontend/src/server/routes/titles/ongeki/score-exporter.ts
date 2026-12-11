@@ -5,9 +5,10 @@ import { z } from "zod"
 import type { DB } from "@/app/shared/types"
 import { calculateOngekiGekForceRating, calculateOngekiRating } from "@/app/shared/utils/ongeki"
 import { db } from "@/server/db"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
-import type { Connection, ResultHeader, Row } from "@/server/db"
+import { jstSqlToMillis } from "@/server/utils/time"
 
 const TACHI_CLASSES = [undefined, "DAN_I", "DAN_II", "DAN_III", "DAN_IV", "DAN_V", "DAN_INFINITE"] as const
 const TACHI_DIFFICULTIES = ["BASIC", "ADVANCED", "EXPERT", "MASTER", "LUNATIC"] as const
@@ -299,7 +300,7 @@ const OngekiKamaitachiRoutes = new Hono()
 
 			const [playlogResults] = await db.execute<ExportPlaylogRow[]>(
 				`SELECT
-				p."userPlayDate" as "userPlayDate",
+				p."userPlayDate"::text as "userPlayDate",
                 p."musicId",
                 p.level,
                 p."techScore",
@@ -356,9 +357,7 @@ const OngekiKamaitachiRoutes = new Hono()
 					platinumScore
 				} = log
 
-				const timeAchieved = userPlayDate
-					? DateTime.fromSQL(userPlayDate, { zone: "Asia/Tokyo" }).toMillis()
-					: undefined
+				const timeAchieved = userPlayDate ? jstSqlToMillis(userPlayDate) : undefined
 
 				if (
 					musicId === null ||

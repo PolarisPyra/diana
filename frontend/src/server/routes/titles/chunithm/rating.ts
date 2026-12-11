@@ -61,24 +61,16 @@ const UserRatingFramesRoutes = new Hono()
 					ON r."musicId" = m."songId"
 					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
-				LEFT JOIN (
-					SELECT
-						"musicId",
-						level,
-						"user",
-						score,
-						"userPlayDate",
-						"fullChainKind",
-						"isClear",
-						"skillId",
-						"isNewRecord",
-						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
+				LEFT JOIN LATERAL (
+					SELECT "userPlayDate", "fullChainKind", "isClear", "skillId", "isNewRecord"
 					FROM chuni_score_playlog
-				) csp ON csp."musicId" = r."musicId"
-					AND csp.level = r."difficultId"
-					AND csp."user" = r."user"
-					AND csp.score = r.score
-					AND csp.rn = 1
+					WHERE "user" = r."user"
+						AND "musicId" = r."musicId"
+						AND level = r."difficultId"
+						AND score = r.score
+					ORDER BY "userPlayDate" DESC
+					LIMIT 1
+				) csp ON true
 				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseHotList'
 					AND r.version = ?
@@ -127,24 +119,16 @@ const UserRatingFramesRoutes = new Hono()
 					ON r."musicId" = m."songId"
 					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
-				LEFT JOIN (
-					SELECT
-						"musicId",
-						level,
-						"user",
-						score,
-						"userPlayDate",
-						"fullChainKind",
-						"isClear",
-						"skillId",
-						"isNewRecord",
-						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
+				LEFT JOIN LATERAL (
+					SELECT "userPlayDate", "fullChainKind", "isClear", "skillId", "isNewRecord"
 					FROM chuni_score_playlog
-				) csp ON csp."musicId" = r."musicId"
-					AND csp.level = r."difficultId"
-					AND csp."user" = r."user"
-					AND csp.score = r.score
-					AND csp.rn = 1
+					WHERE "user" = r."user"
+						AND "musicId" = r."musicId"
+						AND level = r."difficultId"
+						AND score = r.score
+					ORDER BY "userPlayDate" DESC
+					LIMIT 1
+				) csp ON true
 				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseList'
 					AND r.version = ?
@@ -192,24 +176,16 @@ const UserRatingFramesRoutes = new Hono()
 					ON r."musicId" = m."songId"
 					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
-				LEFT JOIN (
-					SELECT
-						"musicId",
-						level,
-						"user",
-						score,
-						"userPlayDate",
-						"fullChainKind",
-						"isClear",
-						"skillId",
-						"isNewRecord",
-						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
+				LEFT JOIN LATERAL (
+					SELECT "userPlayDate", "fullChainKind", "isClear", "skillId", "isNewRecord"
 					FROM chuni_score_playlog
-				) csp ON csp."musicId" = r."musicId"
-					AND csp.level = r."difficultId"
-					AND csp."user" = r."user"
-					AND csp.score = r.score
-					AND csp.rn = 1
+					WHERE "user" = r."user"
+						AND "musicId" = r."musicId"
+						AND level = r."difficultId"
+						AND score = r.score
+					ORDER BY "userPlayDate" DESC
+					LIMIT 1
+				) csp ON true
 				WHERE r."user" = ?
 					AND r.type = 'userRatingBaseNewList'
 					AND r.version = ?
@@ -260,24 +236,16 @@ const UserRatingFramesRoutes = new Hono()
 					ON r."musicId" = m."songId"
 					AND r."difficultId" = m."chartId"
 					AND r.version = m.version
-				LEFT JOIN (
-					SELECT
-						"musicId",
-						level,
-						"user",
-						score,
-						"userPlayDate",
-						"fullChainKind",
-						"isClear",
-						"skillId",
-						"isNewRecord",
-						ROW_NUMBER() OVER (PARTITION BY "musicId", level, "user", score ORDER BY "userPlayDate" DESC) as rn
+				LEFT JOIN LATERAL (
+					SELECT "userPlayDate", "fullChainKind", "isClear", "skillId", "isNewRecord"
 					FROM chuni_score_playlog
-				) csp ON csp."musicId" = r."musicId"
-					AND csp.level = r."difficultId"
-					AND csp."user" = r."user"
-					AND csp.score = r.score
-					AND csp.rn = 1
+					WHERE "user" = r."user"
+						AND "musicId" = r."musicId"
+						AND level = r."difficultId"
+						AND score = r.score
+					ORDER BY "userPlayDate" DESC
+					LIMIT 1
+				) csp ON true
 				WHERE r."user" = ?
 					AND r.type = ?
 					AND r.version = ?

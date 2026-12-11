@@ -2,12 +2,13 @@ import { Hono } from "hono"
 import { DateTime } from "luxon"
 import { z } from "zod"
 
+import type { DB } from "@/app/shared/types"
 import { calculateChunithmRating } from "@/app/shared/utils/chunithm"
 import { db } from "@/server/db"
+import type { Connection, ResultHeader, Row } from "@/server/db"
 import { validateJson } from "@/server/middleware/validator"
 import { rethrowWithMessage } from "@/server/utils/error"
-import type { DB } from "@/app/shared/types"
-import type { Connection, ResultHeader, Row } from "@/server/db"
+import { jstSqlToMillis } from "@/server/utils/time"
 
 const TACHI_CLASSES = [undefined, "DAN_I", "DAN_II", "DAN_III", "DAN_IV", "DAN_V", "DAN_INFINITE"] as const
 const TACHI_DIFFICULTIES = ["BASIC", "ADVANCED", "EXPERT", "MASTER", "ULTIMA"] as const
@@ -269,11 +270,14 @@ const ChunithmKamaitachiRoutes = new Hono()
 				p."isFullCombo",
 				p."isAllJustice",
 				p."isClear",
-				MAX(s."categoryId") AS "skillCategoryId"
+				sk."categoryId" AS "skillCategoryId"
 			FROM chuni_score_playlog p
-			LEFT JOIN cozynet_static_chuni_skill s ON s."skillId" = p."skillId"
+			LEFT JOIN (
+				SELECT "skillId", MAX("categoryId") AS "categoryId"
+				FROM cozynet_static_chuni_skill
+				GROUP BY "skillId"
+			) sk ON sk."skillId" = p."skillId"
 			WHERE p."user" = ?
-			GROUP BY p.id
 			ORDER BY "userPlayDate" DESC`,
 				[userId]
 			)
@@ -310,9 +314,7 @@ const ChunithmKamaitachiRoutes = new Hono()
 					skillCategoryId
 				} = log
 
-				const timeAchieved = userPlayDate
-					? DateTime.fromSQL(userPlayDate, { zone: "Asia/Tokyo" }).toMillis()
-					: undefined
+				const timeAchieved = userPlayDate ? jstSqlToMillis(userPlayDate) : undefined
 
 				if (
 					romVersion === null ||

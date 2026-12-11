@@ -1,17 +1,16 @@
 import { Hono } from "hono"
 
-import { db } from "@/server/db"
-import { rethrowWithMessage } from "@/server/utils/error"
 import { Mai2StaticMusic } from "@/app/shared/types"
+import { db } from "@/server/db"
 import type { Row } from "@/server/db"
+import { STATIC_TTL_MS, cached } from "@/server/utils/cache"
+import { rethrowWithMessage } from "@/server/utils/error"
 
 const MaimaiDXStaticMusic = new Hono().get("music", async c => {
 	try {
-		const { versions } = c.payload
-		const version = versions.maimaidx_version
-
-		const [results] = await db.execute<(Mai2StaticMusic & Row)[]>(
-			`WITH song_versions AS (
+		const rows = await cached("mai2_static_music", STATIC_TTL_MS, async () => {
+			const [results] = await db.execute<(Mai2StaticMusic & Row)[]>(
+				`WITH song_versions AS (
                 -- Get the earliest version each song/chart combination appeared in
                 SELECT
                     "songId",
@@ -35,10 +34,11 @@ const MaimaiDXStaticMusic = new Hono().get("music", async c => {
                 ON m."songId" = sv."songId"
                 AND m."chartId" = sv."chartId"
                 AND m.version = sv.earliest_version
-            ORDER BY sv.earliest_version DESC, m.id DESC`,
-			[version]
-		)
-		return c.json(results)
+            ORDER BY sv.earliest_version DESC, m.id DESC`
+			)
+			return results
+		})
+		return c.json(rows)
 	} catch (error) {
 		throw rethrowWithMessage("Failed to get static music", error)
 	}
