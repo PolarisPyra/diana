@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // Base is Mai2Base (base.py), the root of the version chain. Later versions

@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/cdn"
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/cdn"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // uploadAssets sends the game's extracted images to the CDN configured

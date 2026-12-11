@@ -3,8 +3,8 @@ package chunidb
 import (
 	"context"
 
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
 )
 
 // GetCourses is get_courses. limit and offset nil are None; when either is

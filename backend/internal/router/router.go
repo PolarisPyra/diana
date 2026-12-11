@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/httpx"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/httpx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // Route is one path pattern bound to a handler.

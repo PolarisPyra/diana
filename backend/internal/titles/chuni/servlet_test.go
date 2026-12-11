@@ -17,15 +17,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/router"
-	"github.com/PolarisPyra/diana/internal/store"
-	"github.com/PolarisPyra/diana/internal/title"
-	"github.com/PolarisPyra/diana/internal/titles/chuni/chuniconst"
-	"github.com/PolarisPyra/diana/internal/titles/chuni/chunidb"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/router"
+	"github.com/PolarisPyra/diana/backend/internal/store"
+	"github.com/PolarisPyra/diana/backend/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/titles/chuni/chuniconst"
+	"github.com/PolarisPyra/diana/backend/internal/titles/chuni/chunidb"
 )
 
 // Test crypto material (not real game keys).

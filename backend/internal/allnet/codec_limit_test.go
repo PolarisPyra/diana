@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/PolarisPyra/diana/internal/httpx"
+	"github.com/PolarisPyra/diana/backend/internal/httpx"
 )
 
 // TestDecompressLimit checks that the DFI and billing decoders stop at

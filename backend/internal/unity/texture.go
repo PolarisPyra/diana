@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/PolarisPyra/diana/internal/imgcodec"
+	"github.com/PolarisPyra/diana/backend/internal/imgcodec"
 )
 
 // Texture formats (UnityPy TextureFormat) the Go reader decodes.

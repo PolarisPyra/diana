@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // OngekiBright is bright.py.

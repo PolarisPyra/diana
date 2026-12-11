@@ -12,12 +12,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/httpx"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/router"
-	"github.com/PolarisPyra/diana/internal/store"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/httpx"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/router"
+	"github.com/PolarisPyra/diana/backend/internal/store"
 )
 
 // ErrKeyNotSet is returned by New when chimedb.key is empty (Python logged

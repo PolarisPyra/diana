@@ -9,8 +9,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 func TestAssetBundleImageName(t *testing.T) {

@@ -12,13 +12,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/title"
-	"github.com/PolarisPyra/diana/internal/titles/chuni/chuniconst"
-	"github.com/PolarisPyra/diana/internal/titles/chuni/chunidb"
-	"github.com/PolarisPyra/diana/internal/titles/mai2"
-	"github.com/PolarisPyra/diana/internal/titles/ongeki"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/titles/chuni/chuniconst"
+	"github.com/PolarisPyra/diana/backend/internal/titles/chuni/chunidb"
+	"github.com/PolarisPyra/diana/backend/internal/titles/mai2"
+	"github.com/PolarisPyra/diana/backend/internal/titles/ongeki"
 )
 
 func init() {

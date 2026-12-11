@@ -3,7 +3,7 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // Core mirrors core/config.py CoreConfig. Field accessors keep the Python

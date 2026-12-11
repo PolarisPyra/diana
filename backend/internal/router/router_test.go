@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PolarisPyra/diana/internal/httpx"
+	"github.com/PolarisPyra/diana/backend/internal/httpx"
 )
 
 // TestBodyLimit checks that every route gets the request size limit: an

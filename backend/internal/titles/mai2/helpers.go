@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/title"
 )
 
 // uid is data["userId"] converted for a DB query.

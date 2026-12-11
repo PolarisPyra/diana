@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
 )
 
 // CreateMachine is ArcadeData.create_machine (serial defaulted to "",

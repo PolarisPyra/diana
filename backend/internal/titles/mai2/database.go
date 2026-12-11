@@ -4,10 +4,10 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/store"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/store"
 )
 
 // Data is Mai2Data: the core tables plus the mai2 sub-stores.

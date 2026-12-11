@@ -3,7 +3,7 @@ package chuniread
 import (
 	"image"
 
-	"github.com/PolarisPyra/diana/internal/imgcodec"
+	"github.com/PolarisPyra/diana/backend/internal/imgcodec"
 )
 
 // encodeWebP writes img as a lossless WebP (VP8L) file; see imgcodec.EncodeWebP.

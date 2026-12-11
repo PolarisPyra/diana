@@ -1,4 +1,4 @@
-module github.com/PolarisPyra/diana
+module github.com/PolarisPyra/diana/backend
 
 go 1.27.4
 

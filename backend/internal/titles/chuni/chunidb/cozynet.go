@@ -3,8 +3,8 @@ package chunidb
 import (
 	"context"
 
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
 )
 
 // The cozynet put_* methods take opt_id as "int | None" (nil *int64 is None)

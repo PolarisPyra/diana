@@ -22,10 +22,10 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"github.com/PolarisPyra/diana/internal/imgcodec"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/title"
-	"github.com/PolarisPyra/diana/internal/unity"
+	"github.com/PolarisPyra/diana/backend/internal/imgcodec"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/unity"
 )
 
 // Read is Mai2Reader(...).read(): the static data importer.

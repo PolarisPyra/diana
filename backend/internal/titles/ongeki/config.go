@@ -3,8 +3,8 @@ package ongeki
 import (
 	"strconv"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
 )
 
 // Config is OngekiConfig: a view over ongeki.yaml (with CFG_ongeki_* overrides).

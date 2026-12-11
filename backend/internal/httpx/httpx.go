@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
 )
 
 // Raw writes body with status 200 and no Content-Type, like

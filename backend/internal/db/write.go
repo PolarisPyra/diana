@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PolarisPyra/diana/internal/jsonx"
+	"github.com/PolarisPyra/diana/backend/internal/jsonx"
 )
 
 type jsonxNumber = json.Number

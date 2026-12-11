@@ -6,15 +6,15 @@ import (
 	"crypto/tls"
 	"net/http"
 
-	"github.com/PolarisPyra/diana/internal/allnet"
-	"github.com/PolarisPyra/diana/internal/chimedb"
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/httpx"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/mucha"
-	"github.com/PolarisPyra/diana/internal/router"
-	"github.com/PolarisPyra/diana/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/allnet"
+	"github.com/PolarisPyra/diana/backend/internal/chimedb"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/httpx"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/mucha"
+	"github.com/PolarisPyra/diana/backend/internal/router"
+	"github.com/PolarisPyra/diana/backend/internal/title"
 )
 
 // RobotsTxt is FrontendServlet.robots.

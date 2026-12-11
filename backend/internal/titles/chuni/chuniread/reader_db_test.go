@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/PolarisPyra/diana/internal/config"
-	"github.com/PolarisPyra/diana/internal/db"
-	"github.com/PolarisPyra/diana/internal/logging"
-	"github.com/PolarisPyra/diana/internal/store"
-	"github.com/PolarisPyra/diana/internal/title"
+	"github.com/PolarisPyra/diana/backend/internal/config"
+	"github.com/PolarisPyra/diana/backend/internal/db"
+	"github.com/PolarisPyra/diana/backend/internal/logging"
+	"github.com/PolarisPyra/diana/backend/internal/store"
+	"github.com/PolarisPyra/diana/backend/internal/title"
 )
 
 const testVersion = 18 // CHUNITHM X-VERSE: stages are read too

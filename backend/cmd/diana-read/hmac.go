@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/PolarisPyra/diana/internal/titles/chuni/chuniconst"
-	"github.com/PolarisPyra/diana/internal/titles/mai2"
-	"github.com/PolarisPyra/diana/internal/titles/ongeki"
+	"github.com/PolarisPyra/diana/backend/internal/titles/chuni/chuniconst"
+	"github.com/PolarisPyra/diana/backend/internal/titles/mai2"
+	"github.com/PolarisPyra/diana/backend/internal/titles/ongeki"
 )
 
 // hashedAssetConfig maps the game codes whose readers name image files
