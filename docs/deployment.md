@@ -6,13 +6,13 @@ This guide sets up one VPS that runs:
 - **Cozynet**, the web UI, at your domain behind Cloudflare.
 - **PostgreSQL**, which both of them use.
 
-\`\`\`
+```
 cabinets ──► VPS public IP :80 / :8443 / :22345 ──► diana        (no proxy, no Cloudflare)
 browsers ──► Cloudflare ──► VPS :443 nginx ──┬─► static files (Cozynet)
                                              └─► /api/ ──► node on 127.0.0.1:3000
                                 diana, cozynet ──► PostgreSQL on localhost
 you      ──► Tailscale ──► ssh :2222                 (ssh is not public)
-\`\`\`
+```
 
 > **Never put the game ports behind Cloudflare, nginx or TLS termination.** The games
 > speak plain HTTP on 80 and their own TLS on 8443, and a proxy breaks them. Only the
@@ -22,10 +22,10 @@ Placeholders used below:
 
 | Placeholder | Meaning |
 |---|---|
-| \`you\` | your login on the server |
-| \`YOUR_IP\` | the VPS public IPv4 |
-| \`example.com\` | the web UI domain (on Cloudflare) |
-| \`vps\` | an \`~/.ssh/config\` alias for the server (step 1.6) |
+| `you` | your login on the server |
+| `YOUR_IP` | the VPS public IPv4 |
+| `example.com` | the web UI domain (on Cloudflare) |
+| `vps` | an `~/.ssh/config` alias for the server (step 1.6) |
 
 ## What you need
 
@@ -33,10 +33,10 @@ Placeholders used below:
   on 26.10, which works the same but is supported only until about July 2027.
 - A domain on Cloudflare, for the web UI.
 - A Tailscale account, for ssh.
-- A build machine (your PC) with Go 1.27+, Node 24, \`pnpm\` 10.18, git and ssh. The server
+- A build machine (your PC) with Go 1.27+, Node 24, `pnpm` 10.18, git and ssh. The server
   never builds anything.
-- The \`cert/\` folder from an ARTEMiS install (\`billing.key\`, \`server.key\`, \`server.pem\`),
-  and your game yaml files (\`chuni.yaml\`, \`ongeki.yaml\`, \`mai2.yaml\`, \`cardmaker.yaml\`).
+- The `cert/` folder from an ARTEMiS install (`billing.key`, `server.key`, `server.pem`),
+  and your game yaml files (`chuni.yaml`, `ongeki.yaml`, `mai2.yaml`, `cardmaker.yaml`).
 
 Commands marked **(PC)** run on your machine. Everything else runs on the server.
 
@@ -52,29 +52,29 @@ in with your password.
 
 Log in as root:
 
-\`\`\`sh
+```sh
 apt update && apt full-upgrade -y
 adduser you
 usermod -aG sudo you
 [ -f /var/run/reboot-required ] && reboot
-\`\`\`
+```
 
-**(PC)** Copy your key, then log in as \`you\` and check that \`sudo -v\` works:
+**(PC)** Copy your key, then log in as `you` and check that `sudo -v` works:
 
-\`\`\`sh
+```sh
 ssh-keygen -t ed25519            # skip if you already have a key
 ssh-copy-id you@YOUR_IP
-\`\`\`
+```
 
 If sudo says "I'm sorry you. I'm afraid I can't do that", your login started before the
 group change took effect. Log out and back in.
 
 ### 1.2 Harden ssh
 
-The \`00-\` prefix makes this file load before the provider's \`50-cloud-init.conf\`. sshd
+The `00-` prefix makes this file load before the provider's `50-cloud-init.conf`. sshd
 keeps the first value it reads, so this file wins. Port 22 is only kept until 2222 is tested.
 
-\`\`\`sh
+```sh
 sudo tee /etc/ssh/sshd_config.d/00-hardening.conf >/dev/null <<'EOF'
 Port 22
 Port 2222
@@ -104,86 +104,86 @@ Match User you
 EOF
 sudo sshd -t && sudo systemctl restart ssh
 sudo ss -tlpn | grep sshd          # 22 and 2222
-\`\`\`
+```
 
-On Vultr's Ubuntu image, ssh runs as \`ssh.service\` and not through \`ssh.socket\`, so
-\`systemctl restart ssh\` is enough. Check yours with
-\`systemctl is-enabled ssh.service ssh.socket\`.
+On Vultr's Ubuntu image, ssh runs as `ssh.service` and not through `ssh.socket`, so
+`systemctl restart ssh` is enough. Check yours with
+`systemctl is-enabled ssh.service ssh.socket`.
 
 ### 1.3 Firewall
 
-\`\`\`sh
+```sh
 sudo apt install -y ufw
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 2222/tcp comment ssh-temporary
 sudo ufw enable
-\`\`\`
+```
 
-**(PC)** Test \`ssh -p 2222 you@YOUR_IP\` from a new terminal. Then remove port 22:
+**(PC)** Test `ssh -p 2222 you@YOUR_IP` from a new terminal. Then remove port 22:
 
-\`\`\`sh
+```sh
 sudo sed -i '/^Port 22$/d' /etc/ssh/sshd_config.d/00-hardening.conf
 sudo sshd -t && sudo systemctl restart ssh
 sudo ufw delete allow 22/tcp; sudo ufw delete allow OpenSSH   # one of them may not exist
-\`\`\`
+```
 
 ### 1.4 Tailscale (ssh only from your own devices)
 
-\`\`\`sh
+```sh
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up                  # open the printed URL and approve the server
 tailscale ip -4                    # note the 100.x.y.z address
-\`\`\`
+```
 
 In the Tailscale admin console, **disable key expiry** for this machine. Otherwise it drops off
 your tailnet after about 180 days.
 
-**(PC)** Install Tailscale with the same account and test \`ssh -p 2222 you@100.x.y.z\`. Once
+**(PC)** Install Tailscale with the same account and test `ssh -p 2222 you@100.x.y.z`. Once
 that works, close public ssh:
 
-\`\`\`sh
+```sh
 sudo ufw allow in on tailscale0
 sudo ufw delete allow 2222/tcp
-\`\`\`
+```
 
 ### 1.5 Updates and basics
 
-\`\`\`sh
+```sh
 sudo apt install -y unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades     # answer Yes
 sudo passwd -l root
 sudo hostnamectl set-hostname vps
 sudo truncate -s 0 /etc/motd                         # Vultr's "cloud-init may still be running" banner
-\`\`\`
+```
 
 Also turn on 2FA for your VPS provider, Tailscale and Cloudflare accounts, and turn on the
 provider's automatic backups or take a snapshot.
 
 ### 1.6 ssh alias **(PC)**
 
-\`deploy.sh\` and \`diana-read --ssh\` use this alias. Add it to \`~/.ssh/config\`:
+`deploy.sh` and `diana-read --ssh` use this alias. Add it to `~/.ssh/config`:
 
-\`\`\`
+```
 Host vps
     HostName 100.x.y.z
     Port 2222
     User you
-\`\`\`
+```
 
 ---
 
 ## 2. PostgreSQL
 
-\`\`\`sh
+```sh
 sudo apt install -y postgresql
 pg_lsclusters                      # note the version (18 on Ubuntu 26.x)
-\`\`\`
+```
 
-Tuning for a 1–2 GB VPS. This is \`deploy/postgres/postgresql.conf\` from the Diana repo with
-\`synchronous_commit = on\`, so a crash can't lose the last moments of saved plays:
+Tuning for a 1–2 GB VPS. This is `deploy/postgres/postgresql.conf` from the Diana repo with
+`synchronous_commit = on`, so a crash can't lose the last moments of saved plays:
 
-\`\`\`sh
+```sh
 sudo tee /etc/postgresql/18/main/conf.d/diana.conf >/dev/null <<'EOF'
 listen_addresses = 'localhost'
 max_connections = 30
@@ -198,15 +198,15 @@ effective_io_concurrency = 200
 synchronous_commit = on
 EOF
 sudo systemctl restart postgresql
-\`\`\`
+```
 
 Create Diana's role and database. Diana logs in with a password over localhost:
 
-\`\`\`sh
+```sh
 openssl rand -hex 24               # use this as the password, and keep it for core.yaml
 sudo -u postgres psql -c "CREATE ROLE aime LOGIN PASSWORD 'PASTE_PASSWORD'"
 sudo -u postgres createdb -O aime aime
-\`\`\`
+```
 
 PostgreSQL only listens on localhost, so don't open 5432 in ufw.
 
@@ -216,61 +216,61 @@ PostgreSQL only listens on localhost, so don't open 5432 in ufw.
 
 ### 3.1 Build **(PC)**
 
-\`\`\`sh
+```sh
 git clone https://github.com/PolarisPyra/diana && cd diana
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 make build     # bin/diana, bin/diana-db, bin/diana-read
-\`\`\`
+```
 
 ### 3.2 User and folders
 
-\`\`\`sh
+```sh
 sudo useradd --system --home /opt/diana --shell /usr/sbin/nologin diana
 sudo install -d -o root -g diana -m 750 /opt/diana/config /opt/diana/cert
 sudo install -d -o diana -g diana /opt/diana/logs
 sudo install -d /opt/diana/releases
-\`\`\`
+```
 
-Each build goes into its own \`/opt/diana/releases/<stamp>/\` folder. \`/opt/diana/bin\`,
-\`/opt/diana/data\` and \`/opt/diana/deploy\` are symlinks to the current release, so an update or
+Each build goes into its own `/opt/diana/releases/<stamp>/` folder. `/opt/diana/bin`,
+`/opt/diana/data` and `/opt/diana/deploy` are symlinks to the current release, so an update or
 a rollback is just a symlink change.
 
 ### 3.3 Upload a release **(PC)**
 
-\`\`\`sh
+```sh
 tar czf - bin/diana bin/diana-db bin/diana-read data deploy | ssh vps 'cat > /tmp/diana.tgz'
-\`\`\`
+```
 
 On the server:
 
-\`\`\`sh
+```sh
 R=/opt/diana/releases/$(date +%Y%m%d-%H%M)
 sudo install -d "$R" && sudo tar xzf /tmp/diana.tgz -C "$R" && rm /tmp/diana.tgz
 sudo chown -R root:root "$R" && sudo chmod 755 "$R"/bin/*
 for d in bin data deploy; do sudo ln -sfn "$R/$d" /opt/diana/$d; done
-\`\`\`
+```
 
 ### 3.4 Config and certificates
 
-**(PC)** Upload the yaml files and the ARTEMiS \`cert/\` folder:
+**(PC)** Upload the yaml files and the ARTEMiS `cert/` folder:
 
-\`\`\`sh
+```sh
 scp config/example/core.yaml path/to/{chuni,ongeki,mai2,cardmaker}.yaml vps:/tmp/
 scp path/to/artemis/cert/{billing.key,server.key,server.pem} vps:/tmp/
-\`\`\`
+```
 
 On the server:
 
-\`\`\`sh
+```sh
 cd /tmp
 sudo install -o root -g diana -m 640 core.yaml chuni.yaml ongeki.yaml mai2.yaml cardmaker.yaml /opt/diana/config/
 sudo install -o root -g diana -m 640 billing.key server.key server.pem /opt/diana/cert/
 rm -f /tmp/*.yaml /tmp/billing.key /tmp/server.key /tmp/server.pem
 sudoedit /opt/diana/config/core.yaml
-\`\`\`
+```
 
-Change these in \`core.yaml\`:
+Change these in `core.yaml`:
 
-\`\`\`yaml
+```yaml
 server:
   listen_address: "0.0.0.0"      # games connect from outside
   hostname: "YOUR_IP"            # the address handed to games; same as in segatools.ini
@@ -280,34 +280,34 @@ database:
   username: "aime"
   password: "PASTE_PASSWORD"     # from section 2
   name: "aime"
-\`\`\`
+```
 
-The game yaml files need \`read.asset_hmac_key\` if you import static data with images
+The game yaml files need `read.asset_hmac_key` if you import static data with images
 (section 3.7). Keep the same key you used before, or image names won't match earlier imports.
 
 ### 3.5 Database schema
 
-\`\`\`sh
+```sh
 sudo -u diana /opt/diana/bin/diana-db -c /opt/diana/config migrate
 sudo -u diana /opt/diana/bin/diana-db -c /opt/diana/config version
-\`\`\`
+```
 
 **Moving from ARTEMiS?** Stop ARTEMiS first so no plays are lost, then copy its MariaDB data
 in. Don't put the password on the command line; read it into a variable:
 
-\`\`\`sh
+```sh
 read -rs PW
 sudo -u diana /opt/diana/bin/diana-db -c /opt/diana/config import-mysql "user:$PW@tcp(OLD_HOST:3306)/aime"
 unset PW
-\`\`\`
+```
 
 It copies everything in one transaction and refuses to write into tables that already have
-rows (\`--truncate\` overrides that). Afterwards, compare a few counts on both sides, for
-example \`SELECT count(*) FROM chuni_score_playlog\`.
+rows (`--truncate` overrides that). Afterwards, compare a few counts on both sides, for
+example `SELECT count(*) FROM chuni_score_playlog`.
 
 ### 3.6 Service, logs, backups and firewall
 
-\`\`\`sh
+```sh
 sudo cp /opt/diana/deploy/systemd/diana.service /etc/systemd/system/
 sudo cp /opt/diana/deploy/logrotate/diana /etc/logrotate.d/diana
 
@@ -320,48 +320,63 @@ sudo systemctl start diana-backup.service && sudo ls -l /var/backups/diana   # o
 sudo ufw allow 80/tcp comment diana
 sudo ufw allow 8443/tcp comment diana-billing
 sudo ufw allow 22345/tcp comment diana-aimedb
-\`\`\`
+```
 
 Backups are kept for 14 days on the same disk. To also copy them off the server, put
-\`BACKUP_REMOTE=user@host:/path\` in \`/etc/diana/backup.env\` (see
-\`deploy/backup/backup.env.example\`).
+`BACKUP_REMOTE=user@host:/path` in `/etc/diana/backup.env` (see
+`deploy/backup/backup.env.example`).
 
 Check it:
 
-\`\`\`sh
+```sh
 systemctl status diana --no-pager
 sudo ss -tlnp | grep -E ':80 |:8443 |:22345 '
 curl -s http://YOUR_IP/ | head -3          # from the PC: the "Service OK" page
-\`\`\`
+```
 
-Then point each cabinet's \`segatools.ini\` (\`[dns] default=\`) at \`YOUR_IP\`.
+Then point each cabinet's `segatools.ini` (`[dns] default=`) at `YOUR_IP`.
 
 ### 3.7 Static data (song lists, images) **(PC)**
 
-Run \`diana-read\` on your PC, with the game files there. \`--ssh\` tunnels the database
-connection through the alias from step 1.6. The \`--config\` folder needs \`core.yaml\` (with the
+Run `diana-read` on your PC, with the game files there. `--ssh` tunnels the database
+connection through the alias from step 1.6. The `--config` folder needs `core.yaml` (with the
 database password) and the game's yaml:
 
-\`\`\`sh
+```sh
 bin/diana-read --ssh vps --config path/to/config --game SDHD --version 21 \
   --binfolder "/path/to/App/data" --optfolder "/path/to/option"
-\`\`\`
+```
 
-Fill in the \`cdn:\` section of \`core.yaml\` to have it upload the extracted images for
+Fill in the `cdn:` section of `core.yaml` to have it upload the extracted images for
 Cozynet. The repo README has the details.
 
 ### 3.8 Updating Diana
 
-**(PC)** \`make build\` as in 3.1, then upload as in 3.3. On the server:
+**(PC)** From the diana repo, after committing:
 
-\`\`\`sh
+```sh
+deploy/deploy.sh               # build, upload, migrate, restart, health check
+deploy/deploy.sh --rollback    # back to the previous release
+```
+
+`deploy/deploy.sh` is kept locally and is gitignored, so it isn't in a fresh clone. It does
+what 3.1 and 3.3 describe, in one step: builds the Linux binaries, unpacks them into
+`/opt/diana/releases/<utc-time>-<sha>`, switches the `bin`, `data` and `deploy` symlinks,
+runs `diana-db migrate` as the `diana` user, then restarts Diana and waits for it to answer
+200 on `http://127.0.0.1/`. If it doesn't, the script switches back to the previous release.
+It keeps the last 5 releases, and sudo on the server asks for your password once.
+Settings: `HOST` (default `vultr`), `KEEP` (default 5), `ALLOW_DIRTY=1`.
+
+Without the script, do it by hand: `make build` as in 3.1, upload as in 3.3, then on the server:
+
+```sh
 # after unpacking into $R and switching the symlinks (3.3):
 sudo -u diana /opt/diana/bin/diana-db -c /opt/diana/config migrate
 sudo systemctl restart diana
-\`\`\`
+```
 
-To roll back, point the symlinks at the previous release and restart. Use
-\`diana-db rollback <version>\` only when the new migration has to be undone.
+To roll back by hand, point the symlinks at the previous release and restart. Use
+`diana-db rollback <version>` only when the new migration has to be undone.
 
 ---
 
@@ -369,7 +384,7 @@ To roll back, point the symlinks at the previous release and restart. Use
 
 ### 4.1 Packages, user and folders
 
-\`\`\`sh
+```sh
 sudo apt install -y nginx nodejs npm
 node --version                      # 22 or newer
 sudo npm install -g pnpm@10.18.0
@@ -379,29 +394,29 @@ sudo useradd --system --home /nonexistent --shell /usr/sbin/nologin cozynet
 sudo install -d -o "$USER" -g cozynet -m 750 /opt/cozynet /opt/cozynet/releases
 sudo install -d -o root -g cozynet -m 750 /etc/cozynet
 sudo usermod -aG cozynet www-data   # nginx must be able to read /opt/cozynet, or every file is a 403
-\`\`\`
+```
 
-Let your user restart the service without a password, so \`deploy.sh\` can do it:
+Let your user restart the service without a password, so `deploy.sh` can do it:
 
-\`\`\`sh
+```sh
 echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart cozynet, /usr/bin/systemctl status cozynet, /usr/bin/journalctl -u cozynet *" \
   | sudo tee /etc/sudoers.d/cozynet
 sudo chmod 440 /etc/sudoers.d/cozynet && sudo visudo -c
-\`\`\`
+```
 
 **(PC)** Copy the deploy files over:
 
-\`\`\`sh
+```sh
 git clone https://github.com/PolarisPyra/Cozynet cozynet && cd cozynet
 scp -r deploy vps:~/cozynet-deploy
-\`\`\`
+```
 
 ### 4.2 Database role
 
-Cozynet uses the Unix socket with peer authentication: the \`cozynet\` system user logs in as
-the \`cozynet\` database role, with no password.
+Cozynet uses the Unix socket with peer authentication: the `cozynet` system user logs in as
+the `cozynet` database role, with no password.
 
-\`\`\`sh
+```sh
 sudo -u postgres psql -d aime <<'SQL'
 CREATE ROLE cozynet LOGIN;
 GRANT CONNECT ON DATABASE aime TO cozynet;
@@ -412,89 +427,89 @@ ALTER DEFAULT PRIVILEGES FOR ROLE aime IN SCHEMA public GRANT SELECT, INSERT, UP
 ALTER DEFAULT PRIVILEGES FOR ROLE aime IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO cozynet;
 SQL
 sudo -u cozynet psql -d aime -c 'SELECT count(*) FROM aime_user'    # prints a number
-\`\`\`
+```
 
-Cozynet can't change the schema. Its tables (\`cozynet_*\`) come from Diana's migrations.
+Cozynet can't change the schema. Its tables (`cozynet_*`) come from Diana's migrations.
 
 ### 4.3 Secrets and service
 
-\`\`\`sh
+```sh
 sudo install -o root -g cozynet -m 640 /dev/null /etc/cozynet/cozynet.env
 sudoedit /etc/cozynet/cozynet.env     # fill in from ~/cozynet-deploy/cozynet.env.example
 sudo cp ~/cozynet-deploy/systemd/cozynet.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable cozynet
-\`\`\`
+```
 
-Create \`JWT_SECRET\` and \`RATELIMIT_KEY\` with \`openssl rand -hex 32\`. When moving from an
-old server, copy them (and the Turnstile keys) from its \`.env\` so nobody gets logged out.
+Create `JWT_SECRET` and `RATELIMIT_KEY` with `openssl rand -hex 32`. When moving from an
+old server, copy them (and the Turnstile keys) from its `.env` so nobody gets logged out.
 The service starts after the first deploy (4.6).
 
 ### 4.4 Cloudflare
 
-In the Cloudflare dashboard for \`example.com\`:
+In the Cloudflare dashboard for `example.com`:
 
-1. **SSL/TLS → Origin Server → Create Certificate** (RSA, \`example.com\` and \`*.example.com\`,
+1. **SSL/TLS → Origin Server → Create Certificate** (RSA, `example.com` and `*.example.com`,
    15 years). Save both parts on the server. Cloudflare shows the key only once.
 
-   \`\`\`sh
+   ```sh
    sudo install -d -m 755 /etc/ssl/cloudflare
    sudoedit /etc/ssl/cloudflare/example.com.pem    # the certificate
    sudoedit /etc/ssl/cloudflare/example.com.key    # the private key
    sudo chmod 600 /etc/ssl/cloudflare/example.com.key
-   \`\`\`
+   ```
 
 2. **SSL/TLS → Overview:** set **Full (strict)**. **Edge Certificates:** turn on
    **Always Use HTTPS**. Leave HSTS off; nginx sends it.
-3. **Turnstile:** add \`example.com\` to the widget's hostnames.
+3. **Turnstile:** add `example.com` to the widget's hostnames.
 4. DNS comes last (4.7).
 
 ### 4.5 nginx
 
-\`deploy/nginx/cozynet.conf\` is written for \`cozynet.app\`. For another domain, change the
-two \`server_name\` lines, the redirect and the certificate paths:
+`deploy/nginx/cozynet.conf` is written for `cozynet.app`. For another domain, change the
+two `server_name` lines, the redirect and the certificate paths:
 
-\`\`\`sh
+```sh
 sed 's/cozynet\.app/example.com/g' ~/cozynet-deploy/nginx/cozynet.conf | sudo tee /etc/nginx/sites-available/cozynet.conf >/dev/null
 sudo ln -sf /etc/nginx/sites-available/cozynet.conf /etc/nginx/sites-enabled/
 sudo systemctl enable --now nginx
 sudo bash ~/cozynet-deploy/update-cloudflare-ips.sh   # real client IPs + ufw: 443 from Cloudflare only
-\`\`\`
+```
 
-nginx must be running before that script, because it ends with \`systemctl reload nginx\`.
+nginx must be running before that script, because it ends with `systemctl reload nginx`.
 Refresh Cloudflare's ranges every month:
 
-\`\`\`sh
+```sh
 sudo install -m 755 ~/cozynet-deploy/update-cloudflare-ips.sh /usr/local/sbin/
 echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/cron.d/cloudflare-ips
-\`\`\`
+```
 
 ### 4.6 Deploy **(PC)**
 
-In the cozynet repo, create \`.env.production.local\` (it's gitignored) with the values that get
+In the cozynet repo, create `.env.production.local` (it's gitignored) with the values that get
 compiled into the browser bundle:
 
-\`\`\`
+```
 CDN_URL=https://your-cdn.example
 TURNSTILE_SITE_KEY=...
-\`\`\`
+```
 
 Then deploy:
 
-\`\`\`sh
+```sh
 HOST=vps deploy/deploy.sh               # build, upload, switch, restart, health check
 HOST=vps deploy/deploy.sh --rollback    # back to the previous release
-\`\`\`
+```
 
-The script refuses to run with uncommitted changes. It keeps the last 5 releases in
-\`/opt/cozynet/releases\` and rolls back on its own if the health check fails.
+`deploy/deploy.sh` is kept locally in the cozynet repo and is gitignored. The script refuses to run with uncommitted changes. It keeps the last 5 releases in
+`/opt/cozynet/releases` and rolls back on its own if the health check fails.
 
-Check it on the server. \`/api/\` answers 401 when nobody is logged in, which means it's
+Check it on the server. `/api/` answers 401 when nobody is logged in, which means it's
 working:
 
-\`\`\`sh
+```sh
 curl -sk --resolve example.com:443:127.0.0.1 https://example.com/ | head -3
 curl -sk --resolve example.com:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://example.com/api/   # 401
-\`\`\`
+```
 
 ### 4.7 DNS
 
@@ -502,8 +517,8 @@ In Cloudflare DNS, add these, both **Proxied** (orange cloud):
 
 | Type | Name | Content |
 |---|---|---|
-| A | \`@\` | \`YOUR_IP\` |
-| A | \`www\` | \`YOUR_IP\` |
+| A | `@` | `YOUR_IP` |
+| A | `www` | `YOUR_IP` |
 
 Delete any AAAA records that point elsewhere. These records are only for the web UI. Games
 use the IP directly, so don't create a proxied name for them.
@@ -512,46 +527,47 @@ use the IP directly, so don't create a proxied name for them.
 
 ## 5. Final check
 
-\`sudo ufw status\` should show only these rules:
+`sudo ufw status` should show only these rules:
 
 | Port | From | For |
 |---|---|---|
 | 80, 8443, 22345 /tcp | anywhere | Diana (games) |
 | 443/tcp | Cloudflare ranges only | Cozynet |
-| anything | \`tailscale0\` | ssh and your own access |
+| anything | `tailscale0` | ssh and your own access |
 
 And:
 
-- [ ] \`systemctl is-active diana cozynet nginx postgresql\` prints \`active\` four times.
+- [ ] `systemctl is-active diana cozynet nginx postgresql` prints `active` four times.
 - [ ] A cabinet boots to the network and a play shows up in Cozynet.
 - [ ] https://example.com loads and you can log in.
-- [ ] \`sudo ls /var/backups/diana\` has a dump. Restore one into a scratch database at least once:
-      \`sudo -u postgres createdb restore_test && sudo -u postgres pg_restore -d restore_test --no-owner <dump>\`,
-      then \`dropdb restore_test\`.
-- [ ] Public ssh is closed: from the PC, \`ssh -p 2222 -o ConnectTimeout=10 you@YOUR_IP\` times out.
+- [ ] `sudo ls /var/backups/diana` has a dump. Restore one into a scratch database at least once:
+      `sudo -u postgres createdb restore_test && sudo -u postgres pg_restore -d restore_test --no-owner <dump>`,
+      then `dropdb restore_test`.
+- [ ] Public ssh is closed: from the PC, `ssh -p 2222 -o ConnectTimeout=10 you@YOUR_IP` times out.
 - [ ] Take a snapshot of the finished server.
 
 ## Day-to-day
 
 | What | Command |
 |---|---|
-| Diana logs | \`journalctl -u diana -f\` and \`/opt/diana/logs/\` |
-| Cozynet logs | \`journalctl -u cozynet -f\`, \`/var/log/nginx/cozynet.*.log\` |
-| Restart | \`sudo systemctl restart diana\` / \`cozynet\` |
-| Update Diana | section 3.8 |
-| Update Cozynet | commit, then \`HOST=vps deploy/deploy.sh\` |
-| Game yaml changed | edit in \`/opt/diana/config\`, then restart diana |
-| Backups | \`systemctl list-timers diana-backup.timer\` |
+| Diana logs | `journalctl -u diana -f` and `/opt/diana/logs/` |
+| Cozynet logs | `journalctl -u cozynet -f`, `/var/log/nginx/cozynet.*.log` |
+| Restart | `sudo systemctl restart diana` / `cozynet` |
+| Update Diana | commit, then `deploy/deploy.sh` in the diana repo (3.8) |
+| Update Cozynet | commit, then `HOST=vps deploy/deploy.sh` in the cozynet repo (4.6) |
+| Roll back either | `deploy/deploy.sh --rollback` in that repo |
+| Game yaml changed | edit in `/opt/diana/config`, then restart diana |
+| Backups | `systemctl list-timers diana-backup.timer` |
 
 ## Troubleshooting
 
 | Symptom | Cause |
 |---|---|
-| Every page and asset on the site is 403 | nginx can't read \`/opt/cozynet\`: \`sudo usermod -aG cozynet www-data && sudo systemctl restart nginx\` |
-| Site loads with no styling | Same as above (the CSS is a 403), or \`dist/\` is missing from the release |
-| \`/api/\` returns 401 | Normal when not logged in |
-| \`update-cloudflare-ips.sh\` exits early, no 443 rules | nginx wasn't running: \`sudo systemctl enable --now nginx\`, run it again |
+| Every page and asset on the site is 403 | nginx can't read `/opt/cozynet`: `sudo usermod -aG cozynet www-data && sudo systemctl restart nginx` |
+| Site loads with no styling | Same as above (the CSS is a 403), or `dist/` is missing from the release |
+| `/api/` returns 401 | Normal when not logged in |
+| `update-cloudflare-ips.sh` exits early, no 443 rules | nginx wasn't running: `sudo systemctl enable --now nginx`, run it again |
 | Cloudflare error 521/526 | nginx isn't listening on 443, ufw is missing the Cloudflare rules, or the origin cert doesn't match the domain |
-| Diana won't start: \`open cert/billing.key\` | \`/opt/diana/cert\` is missing the ARTEMiS cert files (3.4) |
-| Cabinet can't reach the network | ufw is missing 80/8443/22345, \`hostname\` in core.yaml or \`segatools.ini\` is wrong, or something is proxying the game ports |
-| \`diana-read --ssh\` can't connect | the \`Match User\` block from 1.2 is missing (\`AllowTcpForwarding local\`, \`PermitOpen 127.0.0.1:5432\`) |
+| Diana won't start: `open cert/billing.key` | `/opt/diana/cert` is missing the ARTEMiS cert files (3.4) |
+| Cabinet can't reach the network | ufw is missing 80/8443/22345, `hostname` in core.yaml or `segatools.ini` is wrong, or something is proxying the game ports |
+| `diana-read --ssh` can't connect | the `Match User` block from 1.2 is missing (`AllowTcpForwarding local`, `PermitOpen 127.0.0.1:5432`) |
