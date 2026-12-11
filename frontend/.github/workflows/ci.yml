@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy builds the selected branch; rollback switches the server to the previous release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: typecheck
+        run: pnpm run typecheck
+      - name: build
+        env:
+          CDN_URL: ${{ vars.CDN_URL }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: pnpm run build
+      - name: shell scripts
+        run: bash -n deploy/deploy.sh deploy/update-cloudflare-ips.sh
+
+      # Every SQL query in src/server is PREPAREd against Diana's current schema.
+      - name: Check out Diana for its schema
+        uses: actions/checkout@v5
+        with:
+          repository: PolarisPyra/diana
+          path: .diana
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: .diana/go.mod
+          cache-dependency-path: .diana/go.sum
+      - name: Create Diana's schema
+        working-directory: .diana
+        run: |
+          cfg=$(mktemp -d)
+          cp config/example/*.yaml "$cfg/"
+          sed -i -E '/^database:/,/^[^ ]/{s/^(  host:).*/\1 "127.0.0.1"/; s/^(  username:).*/\1 "postgres"/; s/^(  password:).*/\1 "postgres"/; s/^(  name:).*/\1 "aime"/; s/^(  port:).*/\1 5432/}' "$cfg/core.yaml"
+          go run ./cmd/diana-db -c "$cfg" migrate
+      - name: SQL check
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/aime
+        run: pnpm run check:sql
+
+  # Deploys main to the VPS after the checks pass, or rolls back on request.
+  # Off until the repo variable DEPLOY_ENABLED is "true" (deploy/setup-ci.sh sets it).
+  deploy:
+    needs: check
+    if: >-
+      always() && vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && needs.check.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.check.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
+      )
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-cozynet
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Join the tailnet
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: ssh setup
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vultr
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 20
+          EOF
+      - name: Build settings
+        env:
+          CDN_URL: ${{ vars.CDN_URL }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: printf 'CDN_URL=%s\nTURNSTILE_SITE_KEY=%s\n' "$CDN_URL" "$TURNSTILE_SITE_KEY" > .env.production.local
+      - name: Deploy
+        if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+        run: deploy/deploy.sh
+      - name: Roll back
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+        run: deploy/deploy.sh --rollback

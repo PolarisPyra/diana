@@ -429,7 +429,7 @@ export async function decryptFscryptContainer(
 	return {
 		bootId,
 		outputFilename: filename,
-		output: outputSink ? undefined : new Blob(chunks, { type: "application/octet-stream" }),
+		output: outputSink ? undefined : new Blob(chunks as BlobPart[], { type: "application/octet-stream" }),
 		outputSize: outputSizeNumber,
 		savedToFile: Boolean(outputSink)
 	}

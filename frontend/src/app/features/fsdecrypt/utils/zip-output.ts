@@ -58,7 +58,7 @@ export function createZipWriter(
 		chunks.push(chunk)
 		if (final) {
 			finished = true
-			resolveFinished?.(new Blob(chunks, { type: "application/zip" }))
+			resolveFinished?.(new Blob(chunks as BlobPart[], { type: "application/zip" }))
 		}
 	})
 

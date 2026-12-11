@@ -179,7 +179,7 @@ export const IcfEditor = function () {
 				return
 			}
 
-			let data = decoded
+			let data: Uint8Array = decoded
 			if (!showDecryptedDump) {
 				const decrypted = await decryptIcf(decoded)
 				if (!decrypted) {
@@ -219,7 +219,7 @@ export const IcfEditor = function () {
 			}
 
 			const name = inferIcfFilename(state.data) ?? "ICF1"
-			const url = URL.createObjectURL(new Blob([encrypted], { type: "application/octet-stream" }))
+			const url = URL.createObjectURL(new Blob([encrypted as BlobPart], { type: "application/octet-stream" }))
 			const link = document.createElement("a")
 			link.href = url
 			link.download = name

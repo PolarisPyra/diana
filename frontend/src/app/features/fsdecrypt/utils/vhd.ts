@@ -415,7 +415,7 @@ export async function mergeVhdChain(
 
 	return {
 		outputFilename: ntfsSource.name,
-		output: outputSink ? undefined : new Blob(chunks, { type: "application/octet-stream" }),
+		output: outputSink ? undefined : new Blob(chunks as BlobPart[], { type: "application/octet-stream" }),
 		outputSize: ntfsSource.size,
 		savedToFile: Boolean(outputSink),
 		chain: ntfsSource.chain,

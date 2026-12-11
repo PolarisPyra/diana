@@ -44,6 +44,10 @@ const FILE_SUBSTITUTIONS: Record<string, string> = {
 	"routes/titles/ongeki/score-exporter.ts|bestValuePlaceholders": "(?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 0, ?, ?, ?, false, ?, false, ?, ?)"
 }
 
+// Queries expected to fail: they use tables Diana doesn't have yet (pop'n music).
+// Matched against the start of the "<file>:<line>" location.
+const KNOWN_FAILURES = ["routes/titles/konami/popn.ts:"]
+
 interface Query {
 	where: string
 	sql: string
@@ -104,6 +108,7 @@ async function main() {
 	const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
 	await client.connect()
 	let failed = 0
+	let known = 0
 	let unresolved = 0
 	for (const [i, q] of queries.entries()) {
 		if (!q.sql) {
@@ -115,7 +120,9 @@ async function main() {
 			await client.query(`PREPARE check_${i} AS ${toPositional(q.sql)}`)
 			await client.query(`DEALLOCATE check_${i}`)
 		} catch (err) {
-			failed++
+			const isKnown = KNOWN_FAILURES.some(prefix => q.where.startsWith(prefix))
+			if (isKnown) known++
+			else failed++
 			const e = err as Error & { position?: string }
 			let ctx = ""
 			if (e.position) {
@@ -123,11 +130,11 @@ async function main() {
 				const pos = Number(e.position) - 1
 				ctx = " near: " + text.slice(Math.max(0, pos - 40), pos + 40).replace(/\s+/g, " ")
 			}
-			console.log(`FAIL  ${q.where}${q.dynamic ? " (dynamic)" : ""}  ${e.message}${ctx}`)
+			console.log(`${isKnown ? "KNOWN" : "FAIL "} ${q.where}${q.dynamic ? " (dynamic)" : ""}  ${e.message}${ctx}`)
 		}
 	}
 	await client.end()
-	console.log(`\n${queries.length} queries, ${failed} failed, ${unresolved} not resolvable`)
+	console.log(`\n${queries.length} queries, ${failed} failed, ${known} known failures, ${unresolved} not resolvable`)
 	process.exit(failed ? 1 : 0)
 }
 
