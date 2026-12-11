@@ -14,6 +14,7 @@
 set -euo pipefail
 
 HOST=${HOST:-vultr}
+[ -t 0 ] && [ -t 1 ] || { echo "Run this from a terminal: it asks for passwords." >&2; exit 1; }
 cd "$(dirname "$0")/.."
 
 helpers=(backend/deploy/diana-release.sh frontend/deploy/cozynet-release.sh)

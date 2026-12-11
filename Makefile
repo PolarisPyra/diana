@@ -6,6 +6,10 @@
 
 TARGET ?= both
 
+# Several targets prompt or must run in order; never run recipes in parallel,
+# even with make -j (or an alias like make='make -j16').
+.NOTPARALLEL:
+
 .PHONY: all install build build-backend build-frontend test check check-backend check-frontend \
 	deploy rollback status setup setup-server setup-ci clean
 
@@ -44,7 +48,10 @@ deploy rollback status:
 	@sleep 3; gh run list --workflow ci.yml --limit 1
 
 # One-time setup (and again whenever a release helper changes).
-setup: setup-server setup-ci
+# Runs the two steps one after the other: both prompt on the terminal.
+setup:
+	scripts/setup-server.sh
+	scripts/setup-ci.sh
 
 setup-server:
 	scripts/setup-server.sh

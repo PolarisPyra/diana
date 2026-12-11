@@ -23,6 +23,7 @@
 #   - sets DEPLOY_ENABLED=true, which turns the deploy job on.
 #     gh variable set DEPLOY_ENABLED --body false turns it off again.
 set -euo pipefail
+[ -t 0 ] && [ -t 1 ] || { echo "Run this from a terminal: it asks for passwords." >&2; exit 1; }
 
 HOST=${HOST:-vultr}
 cd "$(dirname "$0")/.."
