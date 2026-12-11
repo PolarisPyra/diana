@@ -43,3 +43,6 @@ build
 .prettierrc
 
 .cursor/*
+
+# local deploy script (see CLAUDE.md)
+/deploy/deploy.sh

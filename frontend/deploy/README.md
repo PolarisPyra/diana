@@ -144,7 +144,7 @@ echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/c
    deploy/deploy.sh --rollback    # back to the previous release
    ```
 
-The script refuses to deploy with uncommitted changes. It builds locally, uploads the release, installs production dependencies on the server, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
+`deploy/deploy.sh` is kept locally and is gitignored, so it isn't in a fresh clone. The script refuses to deploy with uncommitted changes. It builds locally, uploads the release, installs production dependencies on the server, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
 
 Logs: `sudo journalctl -u cozynet -f`
 
