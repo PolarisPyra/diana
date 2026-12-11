@@ -8,6 +8,3 @@
 /titles/
 /cert/
 __pycache__/
-
-# local deploy script (see CLAUDE.md)
-/deploy/deploy.sh

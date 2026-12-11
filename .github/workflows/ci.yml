@@ -3,13 +3,22 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy builds the selected branch; rollback switches the server to the previous release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -41,3 +50,61 @@ jobs:
         run: go test -p 1 -count=1 ./...
       - name: build
         run: CGO_ENABLED=0 make build
+      - name: shell scripts
+        run: bash -n deploy/deploy.sh deploy/diana-release.sh deploy/sync-config.sh
+
+  # Deploys main to the VPS after the tests pass, or rolls back on request.
+  # Off until the repo variable DEPLOY_ENABLED is "true" (deploy/setup-ci.sh sets it).
+  deploy:
+    needs: test
+    if: >-
+      always() && vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && needs.test.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.test.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
+      )
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-diana
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Join the tailnet
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: ssh setup
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vultr
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 20
+          EOF
+      - name: Deploy
+        if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+        run: deploy/deploy.sh
+      - name: Roll back
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+        run: deploy/deploy.sh --rollback

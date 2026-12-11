@@ -352,25 +352,38 @@ Cozynet. The repo README has the details.
 
 ### 3.8 Updating Diana
 
-**(PC)** From the diana repo, after committing:
+**(PC)** Once, install the release helper. It asks for your sudo password:
 
 ```sh
-deploy/deploy.sh               # build, upload, migrate, restart, health check
-deploy/deploy.sh --rollback    # back to the previous release
+deploy/deploy.sh --install-helper
 ```
 
-`deploy/deploy.sh` is kept locally and is gitignored, so it isn't in a fresh clone. It does
-what 3.1 and 3.3 describe, in one step: builds the Linux binaries, unpacks them into
-`/opt/diana/releases/<utc-time>-<sha>`, switches the `bin`, `data` and `deploy` symlinks,
-runs `diana-db migrate` as the `diana` user, then restarts Diana and waits for it to answer
-200 on `http://127.0.0.1/`. If it doesn't, the script switches back to the previous release.
-It keeps the last 5 releases, and sudo on the server asks for your password once.
-Settings: `HOST` (default `vultr`), `KEEP` (default 5), `ALLOW_DIRTY=1`.
+This copies `deploy/diana-release.sh` to `/usr/local/sbin/diana-release` and adds a sudoers
+rule so your user can run that one command without a password. Run it again whenever
+`deploy/diana-release.sh` changes. After that, from the diana repo, with everything committed:
+
+```sh
+deploy/deploy.sh               # build, upload, back up, migrate, restart, health check
+deploy/deploy.sh --rollback    # back to the previous release
+deploy/deploy.sh --status      # current release and the ones kept
+```
+
+A deploy does the following:
+- builds the Linux binaries and unpacks them into `/opt/diana/releases/<utc-time>-<sha>`
+- runs `diana-backup.service`, and stops if the backup fails
+- switches the `bin`, `data` and `deploy` symlinks and runs `diana-db migrate` as `diana`
+- restarts Diana and waits for a 200 on `http://127.0.0.1/`
+- if migrate or the health check fails, puts the previous release back
+- keeps the last 5 releases
+
+Settings: `HOST` (default `vultr`), `KEEP` (default 5) and `ALLOW_DIRTY=1`.
+To deploy from GitHub Actions on every push, see [ci-cd.md](ci-cd.md).
 
 Without the script, do it by hand: `make build` as in 3.1, upload as in 3.3, then on the server:
 
 ```sh
 # after unpacking into $R and switching the symlinks (3.3):
+sudo systemctl start diana-backup.service
 sudo -u diana /opt/diana/bin/diana-db -c /opt/diana/config migrate
 sudo systemctl restart diana
 ```
@@ -500,7 +513,7 @@ HOST=vps deploy/deploy.sh               # build, upload, switch, restart, health
 HOST=vps deploy/deploy.sh --rollback    # back to the previous release
 ```
 
-`deploy/deploy.sh` is kept locally in the cozynet repo and is gitignored. The script refuses to run with uncommitted changes. It keeps the last 5 releases in
+The script refuses to run with uncommitted changes. To deploy from GitHub Actions on every push, see [ci-cd.md](ci-cd.md). It keeps the last 5 releases in
 `/opt/cozynet/releases` and rolls back on its own if the health check fails.
 
 Check it on the server. `/api/` answers 401 when nobody is logged in, which means it's
@@ -553,8 +566,8 @@ And:
 | Diana logs | `journalctl -u diana -f` and `/opt/diana/logs/` |
 | Cozynet logs | `journalctl -u cozynet -f`, `/var/log/nginx/cozynet.*.log` |
 | Restart | `sudo systemctl restart diana` / `cozynet` |
-| Update Diana | commit, then `deploy/deploy.sh` in the diana repo (3.8) |
-| Update Cozynet | commit, then `HOST=vps deploy/deploy.sh` in the cozynet repo (4.6) |
+| Update Diana | push to `main` ([ci-cd.md](ci-cd.md)), or `deploy/deploy.sh` in the diana repo (3.8) |
+| Update Cozynet | push to `main` ([ci-cd.md](ci-cd.md)), or `HOST=vps deploy/deploy.sh` in the cozynet repo (4.6) |
 | Roll back either | `deploy/deploy.sh --rollback` in that repo |
 | Game yaml changed | edit in `/opt/diana/config`, then restart diana |
 | Backups | `systemctl list-timers diana-backup.timer` |

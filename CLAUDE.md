@@ -1,29 +1,36 @@
 # Diana
 
 Go/PostgreSQL port of ARTEMiS. It runs on the VPS `vultr` (ssh alias, Tailscale, port 2222).
-The full server setup is in `docs/deployment.md`.
+The full server setup is in `docs/deployment.md`; CI/CD is in `docs/ci-cd.md`.
 
 ## Deploying
 
-`deploy/deploy.sh` is a local script and is gitignored. Run it on the PC, never on the VPS:
+Pushes to `main` deploy automatically after CI passes (`.github/workflows/ci.yml`), once
+`deploy/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
 
 ```sh
-deploy/deploy.sh               # build, upload, migrate, restart, health check
-deploy/deploy.sh --rollback    # back to the previous release
-deploy/deploy.sh --help
+deploy/deploy.sh                    # build, upload, pg_dump, migrate, restart, health check
+deploy/deploy.sh --rollback         # back to the previous release
+deploy/deploy.sh --status           # current release and the ones kept
+deploy/deploy.sh --install-helper   # (re)install the server helper; asks for sudo password
 ```
 
-- The repo must have no uncommitted changes (`ALLOW_DIRTY=1` overrides that).
-- Settings: `HOST=vultr` and `KEEP=5`.
-- The script runs `ssh -t` plus a single `sudo bash -c`, so the user types their sudo password once. Claude has no sudo on the server, so the user runs this script.
-- Server layout:
-  - Releases are in `/opt/diana/releases/<utc-time>-<sha>`.
-  - `/opt/diana/{bin,data,deploy}` are symlinks to the current release.
-  - Config is in `/opt/diana/config` and certs in `/opt/diana/cert`.
-- Health check: `systemctl is-active diana` and a 200 on `http://127.0.0.1/`. If it fails, the previous release is put back.
-- Migrations are embedded in the binary (`internal/db/migrations`) and applied with `diana-db migrate`.
-- The web UI is the cozynet repo (`../cozynet`). It has its own gitignored `deploy/deploy.sh` with the same flags.
-- To update both, run each repo's script.
+- The server side is `deploy/diana-release.sh`, installed as `/usr/local/sbin/diana-release`.
+  - A sudoers rule in `/etc/sudoers.d/diana-release` lets `polaris` run it without a password.
+  - After editing `deploy/diana-release.sh`, the user has to rerun `--install-helper`. CI can't update it.
+  - Claude has no sudo on the server.
+- What the helper does:
+  - checks the tarball
+  - unpacks it to `/opt/diana/releases/<utc-time>-<sha>`
+  - runs `diana-backup.service` and stops if the backup fails
+  - switches `/opt/diana/{bin,data,deploy}` and runs `diana-db migrate` as `diana`
+  - restarts Diana and waits for a 200 on `http://127.0.0.1/`
+  - if migrate or the health check fails, switches back and deletes the failed release
+- Settings: `HOST=vultr`, `KEEP=5`, `ALLOW_DIRTY=1`.
+- Config is in `/opt/diana/config` and certs in `/opt/diana/cert` (root:diana 750, unreadable without sudo).
+- Migrations are embedded in the binary (`internal/db/migrations`).
+- The web UI is the cozynet repo (`../cozynet`), which has the same `deploy/deploy.sh` and CI layout.
+  To update both, push both, or run each repo's script.
 
 ## Notes
 
