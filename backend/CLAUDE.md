@@ -1,12 +1,13 @@
 # Diana
 
 Go/PostgreSQL port of ARTEMiS. It runs on the VPS `vultr` (ssh alias, Tailscale, port 2222).
-The full server setup is in `docs/deployment.md`; CI/CD is in `docs/ci-cd.md`.
+This is `backend/` of the monorepo (see `../CLAUDE.md`). Server setup is in `../docs/deployment.md`;
+CI/CD is in `../docs/ci-cd.md`.
 
 ## Deploying
 
-Pushes to `main` deploy automatically after CI passes (`.github/workflows/ci.yml`), once
-`deploy/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
+Pushes to `main` that change `backend/` deploy automatically after CI passes (`../.github/workflows/ci.yml`),
+once `../scripts/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
 
 ```sh
 deploy/deploy.sh                    # build, upload, pg_dump, migrate, restart, health check
@@ -29,8 +30,8 @@ deploy/deploy.sh --install-helper   # (re)install the server helper; asks for su
 - Settings: `HOST=vultr`, `KEEP=5`, `ALLOW_DIRTY=1`.
 - Config is in `/opt/diana/config` and certs in `/opt/diana/cert` (root:diana 750, unreadable without sudo).
 - Migrations are embedded in the binary (`internal/db/migrations`).
-- The web UI is the cozynet repo (`../cozynet`), which has the same `deploy/deploy.sh` and CI layout.
-  To update both, push both, or run each repo's script.
+- The web UI is `../frontend`, which has its own `deploy/deploy.sh`. `make deploy` at the root runs both,
+  backend first. The Go module is `github.com/PolarisPyra/diana/backend`.
 
 ## Notes
 

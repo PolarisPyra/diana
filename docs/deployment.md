@@ -180,7 +180,7 @@ sudo apt install -y postgresql
 pg_lsclusters                      # note the version (18 on Ubuntu 26.x)
 ```
 
-Tuning for a 1–2 GB VPS. This is `deploy/postgres/postgresql.conf` from the Diana repo with
+Tuning for a 1–2 GB VPS. This is `backend/deploy/postgres/postgresql.conf` with
 `synchronous_commit = on`, so a crash can't lose the last moments of saved plays:
 
 ```sh
@@ -216,8 +216,11 @@ PostgreSQL only listens on localhost, so don't open 5432 in ufw.
 
 ### 3.1 Build **(PC)**
 
+The repo has the game server in `backend/` and the web UI in `frontend/`. The PC commands in
+this section run from `backend/`.
+
 ```sh
-git clone https://github.com/PolarisPyra/diana && cd diana
+git clone https://github.com/PolarisPyra/diana && cd diana/backend
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 make build     # bin/diana, bin/diana-db, bin/diana-read
 ```
 
@@ -355,17 +358,17 @@ Cozynet. The repo README has the details.
 **(PC)** Once, install the release helper. It asks for your sudo password:
 
 ```sh
-deploy/deploy.sh --install-helper
+backend/deploy/deploy.sh --install-helper
 ```
 
-This copies `deploy/diana-release.sh` to `/usr/local/sbin/diana-release` and adds a sudoers
+This copies `backend/deploy/diana-release.sh` to `/usr/local/sbin/diana-release` and adds a sudoers
 rule so your user can run that one command without a password. Run it again whenever
-`deploy/diana-release.sh` changes. After that, from the diana repo, with everything committed:
+`backend/deploy/diana-release.sh` changes. After that, from the repo root, with everything committed:
 
 ```sh
-deploy/deploy.sh               # build, upload, back up, migrate, restart, health check
-deploy/deploy.sh --rollback    # back to the previous release
-deploy/deploy.sh --status      # current release and the ones kept
+backend/deploy/deploy.sh               # build, upload, back up, migrate, restart, health check
+backend/deploy/deploy.sh --rollback    # back to the previous release
+backend/deploy/deploy.sh --status      # current release and the ones kept
 ```
 
 A deploy does the following:
@@ -417,11 +420,10 @@ echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart cozynet, /usr/bin/sy
 sudo chmod 440 /etc/sudoers.d/cozynet && sudo visudo -c
 ```
 
-**(PC)** Copy the deploy files over:
+**(PC)** From the repo root, copy the deploy files over:
 
 ```sh
-git clone https://github.com/PolarisPyra/Cozynet cozynet && cd cozynet
-scp -r deploy vps:~/cozynet-deploy
+scp -r frontend/deploy vps:~/cozynet-deploy
 ```
 
 ### 4.2 Database role
@@ -478,7 +480,7 @@ In the Cloudflare dashboard for `example.com`:
 
 ### 4.5 nginx
 
-`deploy/nginx/cozynet.conf` is written for `cozynet.app`. For another domain, change the
+`frontend/deploy/nginx/cozynet.conf` is written for `cozynet.app`. For another domain, change the
 two `server_name` lines, the redirect and the certificate paths:
 
 ```sh
@@ -498,7 +500,7 @@ echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/c
 
 ### 4.6 Deploy **(PC)**
 
-In the cozynet repo, create `.env.production.local` (it's gitignored) with the values that get
+Create `frontend/.env.production.local` (it's gitignored) with the values that get
 compiled into the browser bundle:
 
 ```
@@ -509,8 +511,8 @@ TURNSTILE_SITE_KEY=...
 Then deploy:
 
 ```sh
-HOST=vps deploy/deploy.sh               # build, upload, switch, restart, health check
-HOST=vps deploy/deploy.sh --rollback    # back to the previous release
+HOST=vps frontend/deploy/deploy.sh               # build, upload, switch, restart, health check
+HOST=vps frontend/deploy/deploy.sh --rollback    # back to the previous release
 ```
 
 The script refuses to run with uncommitted changes. To deploy from GitHub Actions on every push, see [ci-cd.md](ci-cd.md). It keeps the last 5 releases in
@@ -566,9 +568,9 @@ And:
 | Diana logs | `journalctl -u diana -f` and `/opt/diana/logs/` |
 | Cozynet logs | `journalctl -u cozynet -f`, `/var/log/nginx/cozynet.*.log` |
 | Restart | `sudo systemctl restart diana` / `cozynet` |
-| Update Diana | push to `main` ([ci-cd.md](ci-cd.md)), or `deploy/deploy.sh` in the diana repo (3.8) |
-| Update Cozynet | push to `main` ([ci-cd.md](ci-cd.md)), or `HOST=vps deploy/deploy.sh` in the cozynet repo (4.6) |
-| Roll back either | `deploy/deploy.sh --rollback` in that repo |
+| Update Diana | push to `main` ([ci-cd.md](ci-cd.md)), or `backend/deploy/deploy.sh` (3.8) |
+| Update Cozynet | push to `main` ([ci-cd.md](ci-cd.md)), or `HOST=vps frontend/deploy/deploy.sh` (4.6) |
+| Roll back either | `backend/deploy/deploy.sh --rollback` or `frontend/deploy/deploy.sh --rollback` |
 | Game yaml changed | edit in `/opt/diana/config`, then restart diana |
 | Backups | `systemctl list-timers diana-backup.timer` |
 

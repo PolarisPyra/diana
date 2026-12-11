@@ -1,0 +1,4 @@
+# Per-half rules are in backend/.gitignore and frontend/.gitignore.
+.DS_Store
+.idea/
+.vscode/

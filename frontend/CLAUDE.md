@@ -1,13 +1,13 @@
 # Cozynet
 
 Hono API and React SPA. It reads Diana's PostgreSQL database and runs on the VPS `vultr` next to Diana.
-Server setup is in `deploy/README.md` and `../diana/docs/deployment.md`; CI/CD is in
-`../diana/docs/ci-cd.md`.
+This is `frontend/` of the monorepo (see `../CLAUDE.md`). Server setup is in `deploy/README.md` and
+`../docs/deployment.md`; CI/CD is in `../docs/ci-cd.md`.
 
 ## Deploying
 
-Pushes to `main` deploy automatically after CI passes (`.github/workflows/ci.yml`), once
-`deploy/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
+Pushes to `main` that change `frontend/` deploy automatically after CI passes (`../.github/workflows/ci.yml`),
+after the backend deploy, once `../scripts/setup-ci.sh` has been run. Running it by hand from the PC (never on the VPS):
 
 ```sh
 deploy/deploy.sh               # build, upload, install prod deps, switch, restart, health check
@@ -27,7 +27,7 @@ deploy/deploy.sh --rollback    # back to the previous release
 - CI runs:
   - `pnpm typecheck` (must stay at 0 errors)
   - the build
-  - `pnpm check:sql` against a database migrated with Diana's schema
+  - `pnpm check:sql` against a database migrated with `../backend/internal/db/migrations` from the same commit
 - Known SQL failures (pop'n) are listed in `scripts/check-sql.ts` as `KNOWN_FAILURES`.
 - Lint is not in CI yet: it reports 70 old errors.
-- The game server is the diana repo (`../diana`), which has the same layout. To update both, push both.
+- The game server is `../backend`. `make deploy` at the root deploys both, backend first.

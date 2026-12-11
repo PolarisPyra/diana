@@ -1,12 +1,19 @@
 name: CI
 
+# One workflow for the monorepo. Each half is checked only when its files change,
+# and pushes to main deploy what changed: the backend first (it runs the
+# migrations), then the frontend.
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
     inputs:
+      target:
+        description: what to deploy or roll back
+        type: choice
+        options: [both, backend, frontend]
+        default: both
       action:
         description: deploy builds the selected branch; rollback switches the server to the previous release
         type: choice
@@ -15,11 +22,65 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  test:
-    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.pick.outputs.backend }}
+      frontend: ${{ steps.pick.outputs.frontend }}
+      frontend_sql: ${{ steps.pick.outputs.frontend_sql }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name != 'workflow_dispatch'
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          predicate-quantifier: every
+          filters: |
+            backend:
+              - 'backend/**'
+              - '!**/*.md'
+              - '!backend/docs/**'
+            frontend:
+              - 'frontend/**'
+              - '!**/*.md'
+            schema:
+              - 'backend/internal/db/migrations/**'
+            workflow:
+              - '.github/workflows/**'
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
+          BACKEND: ${{ steps.filter.outputs.backend }}
+          FRONTEND: ${{ steps.filter.outputs.frontend }}
+          SCHEMA: ${{ steps.filter.outputs.schema }}
+          WORKFLOW: ${{ steps.filter.outputs.workflow }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            b=false; f=false
+            case "$TARGET" in both|backend) b=true ;; esac
+            case "$TARGET" in both|frontend) f=true ;; esac
+            sql=$f
+          else
+            b=false; f=false; sql=false
+            [ "$BACKEND" = true ] || [ "$WORKFLOW" = true ] && b=true
+            [ "$FRONTEND" = true ] || [ "$WORKFLOW" = true ] && f=true
+            # The frontend's SQL is checked against the backend's schema.
+            [ "$f" = true ] || [ "$SCHEMA" = true ] && sql=true
+          fi
+          printf 'backend=%s\nfrontend=%s\nfrontend_sql=%s\n' "$b" "$f" "$sql" | tee -a "$GITHUB_OUTPUT"
+
+  backend-check:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     services:
       postgres:
         image: postgres:17
@@ -39,7 +100,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - name: gofmt
         run: |
           out=$(gofmt -l .)
@@ -51,60 +113,152 @@ jobs:
       - name: build
         run: CGO_ENABLED=0 make build
       - name: shell scripts
-        run: bash -n deploy/deploy.sh deploy/diana-release.sh deploy/sync-config.sh
+        run: bash -n deploy/deploy.sh deploy/diana-release.sh deploy/sync-config.sh ../scripts/setup-ci.sh
 
-  # Deploys main to the VPS after the tests pass, or rolls back on request.
-  # Off until the repo variable DEPLOY_ENABLED is "true" (deploy/setup-ci.sh sets it).
-  deploy:
-    needs: test
+  frontend-check:
+    needs: changes
+    if: needs.changes.outputs.frontend_sql == 'true' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: typecheck
+        run: pnpm run typecheck
+      - name: build
+        env:
+          CDN_URL: ${{ vars.CDN_URL }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: pnpm run build
+      - name: shell scripts
+        run: bash -n deploy/deploy.sh deploy/update-cloudflare-ips.sh
+
+      # Every SQL query in src/server is PREPAREd against the schema from
+      # backend/internal/db/migrations in this same commit.
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Create the backend's schema
+        working-directory: backend
+        run: |
+          cfg=$(mktemp -d)
+          cp config/example/*.yaml "$cfg/"
+          sed -i -E '/^database:/,/^[^ ]/{s/^(  host:).*/\1 "127.0.0.1"/; s/^(  username:).*/\1 "postgres"/; s/^(  password:).*/\1 "postgres"/; s/^(  name:).*/\1 "aime"/; s/^(  port:).*/\1 5432/}' "$cfg/core.yaml"
+          go run ./cmd/diana-db -c "$cfg" migrate
+      - name: SQL check
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/aime
+        run: pnpm run check:sql
+
+  # Deploys to the VPS after the checks pass, or rolls back on request.
+  # Off until the repo variable DEPLOY_ENABLED is "true" (scripts/setup-ci.sh sets it).
+  deploy-backend:
+    needs: [changes, backend-check]
     if: >-
       always() && vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.backend == 'true' &&
       (
-        (github.event_name == 'push' && needs.test.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.test.result == 'success') ||
+        (github.event_name == 'push' && needs.backend-check.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.backend-check.result == 'success') ||
         (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
       )
     runs-on: ubuntu-latest
     environment: production
     concurrency:
-      group: deploy-diana
+      group: deploy-backend
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
-      - name: Join the tailnet
-        uses: tailscale/github-action@v3
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: ./.github/actions/vps-access
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-      - name: ssh setup
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          SSH_HOST: ${{ vars.SSH_HOST }}
-          SSH_PORT: ${{ vars.SSH_PORT }}
-          SSH_USER: ${{ vars.SSH_USER }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<EOF
-          Host vultr
-            HostName $SSH_HOST
-            Port $SSH_PORT
-            User $SSH_USER
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            StrictHostKeyChecking yes
-            ConnectTimeout 20
-          EOF
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          ssh-host: ${{ vars.SSH_HOST }}
+          ssh-port: ${{ vars.SSH_PORT }}
+          ssh-user: ${{ vars.SSH_USER }}
       - name: Deploy
         if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
-        run: deploy/deploy.sh
+        run: backend/deploy/deploy.sh
       - name: Roll back
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
-        run: deploy/deploy.sh --rollback
+        run: backend/deploy/deploy.sh --rollback
+
+  # Runs after deploy-backend so new migrations are in before new queries go out.
+  # If the backend deploy fails, the frontend isn't deployed.
+  deploy-frontend:
+    needs: [changes, backend-check, frontend-check, deploy-backend]
+    if: >-
+      always() && vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.frontend == 'true' &&
+      (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped') &&
+      (needs.backend-check.result == 'success' || needs.backend-check.result == 'skipped') &&
+      (
+        (github.event_name == 'push' && needs.frontend-check.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && needs.frontend-check.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback')
+      )
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - uses: ./.github/actions/vps-access
+        with:
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          ssh-host: ${{ vars.SSH_HOST }}
+          ssh-port: ${{ vars.SSH_PORT }}
+          ssh-user: ${{ vars.SSH_USER }}
+      - name: Build settings
+        env:
+          CDN_URL: ${{ vars.CDN_URL }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: printf 'CDN_URL=%s\nTURNSTILE_SITE_KEY=%s\n' "$CDN_URL" "$TURNSTILE_SITE_KEY" > frontend/.env.production.local
+      - name: Deploy
+        if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+        run: frontend/deploy/deploy.sh
+      - name: Roll back
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+        run: frontend/deploy/deploy.sh --rollback

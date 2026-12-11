@@ -16,8 +16,8 @@ A artemis frontend built with love.
 1. **Clone the repository**
 
 ```bash
-git clone git@github.com:PolarisPyra/cozynet.git
-cd cozynet
+git clone git@github.com:PolarisPyra/diana.git
+cd diana/frontend
 ```
 
 2. **Database Setup**

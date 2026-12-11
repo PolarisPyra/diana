@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# One-time setup for GitHub Actions deploys of this repo. Run it on your PC.
+# One-time setup for GitHub Actions deploys of the monorepo. Run it on your PC.
 #
-#   deploy/setup-ci.sh
+#   scripts/setup-ci.sh     (or: make setup-ci)
 #
 # Needs gh (logged in), ssh access to $HOST, and a Tailscale OAuth client
-# for the tag tag:ci (docs/ci-cd.md in the diana repo has the steps).
+# for the tag tag:ci (docs/ci-cd.md has the steps).
 #
 # What it does:
 #   - creates the "production" environment on GitHub, limited to main
-#   - makes a new ssh key for this repo; the public half goes into
+#   - makes a new ssh key for the repo (both deploy jobs share it); the public half goes into
 #     ~/.ssh/authorized_keys on $HOST, usable only from tailnet addresses, and
 #     the private half becomes the SSH_PRIVATE_KEY secret. Running it again
 #     replaces the key (that's how you rotate it).
@@ -16,8 +16,8 @@
 #     SSH_PORT and SSH_USER
 #   - asks for TS_OAUTH_CLIENT_ID and TS_OAUTH_SECRET (Enter keeps the ones
 #     already stored)
-#   - cozynet: copies CDN_URL and TURNSTILE_SITE_KEY from
-#     .env.production.local to repo variables (they are public; they end up
+#   - copies CDN_URL and TURNSTILE_SITE_KEY from
+#     frontend/.env.production.local to repo variables (they are public; they end up
 #     in the browser bundle)
 #   - sets DEPLOY_ENABLED=true, which turns the deploy job on.
 #     gh variable set DEPLOY_ENABLED --body false turns it off again.
@@ -48,7 +48,7 @@ ssh-keygen -q -t ed25519 -N '' -C "$comment" -f "$tmp/key"
 line="from=\"100.64.0.0/10,fd7a:115c:a1e0::/48\",restrict $(cat "$tmp/key.pub")"
 printf '%s\n' "$line" | ssh "$HOST" "set -e; umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys
 	cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak
-	{ grep -v ' $comment\$' ~/.ssh/authorized_keys || true; cat; } > ~/.ssh/authorized_keys.new
+	{ grep -v -e ' $comment\$' -e ' github-actions-cozynet\$' ~/.ssh/authorized_keys || true; cat; } > ~/.ssh/authorized_keys.new
 	mv ~/.ssh/authorized_keys.new ~/.ssh/authorized_keys"
 gh secret set SSH_PRIVATE_KEY --env production <"$tmp/key"
 
@@ -71,16 +71,16 @@ echo
 [ -z "$ts_id" ] || gh secret set TS_OAUTH_CLIENT_ID --env production --body "$ts_id"
 [ -z "$ts_secret" ] || gh secret set TS_OAUTH_SECRET --env production --body "$ts_secret"
 
-if [ -f .env.production.local ]; then
-	echo "- build settings from .env.production.local"
+if [ -f frontend/.env.production.local ]; then
+	echo "- build settings from frontend/.env.production.local"
 	for k in CDN_URL TURNSTILE_SITE_KEY; do
-		v=$(grep -m1 "^$k=" .env.production.local | cut -d= -f2- || true)
+		v=$(grep -m1 "^$k=" frontend/.env.production.local | cut -d= -f2- || true)
 		[ -n "$v" ] && gh variable set "$k" --body "$v"
 	done
 fi
 
-if [ -f deploy/diana-release.sh ] && ! ssh "$HOST" test -x /usr/local/sbin/diana-release; then
-	echo "! /usr/local/sbin/diana-release is not installed; run deploy/deploy.sh --install-helper" >&2
+if ! ssh "$HOST" test -x /usr/local/sbin/diana-release; then
+	echo "! /usr/local/sbin/diana-release is not installed; run backend/deploy/deploy.sh --install-helper" >&2
 fi
 
 gh variable set DEPLOY_ENABLED --body true

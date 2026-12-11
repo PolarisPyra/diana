@@ -144,7 +144,7 @@ echo '0 4 1 * * root /usr/local/sbin/update-cloudflare-ips.sh' | sudo tee /etc/c
    deploy/deploy.sh --rollback    # back to the previous release
    ```
 
-The script refuses to deploy with uncommitted changes. GitHub Actions runs the same script on every push to `main` once it's set up; see `docs/ci-cd.md` in the diana repo. It builds locally, uploads the release, installs production dependencies on the server, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
+The script refuses to deploy with uncommitted changes. GitHub Actions runs the same script on every push to `main` once it's set up; see `docs/ci-cd.md` at the repo root. It builds locally, uploads the release, installs production dependencies on the server, switches `current`, restarts the service and checks `/api/`. It keeps the last 5 releases.
 
 Logs: `sudo journalctl -u cozynet -f`
 
